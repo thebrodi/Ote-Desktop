@@ -1,0 +1,171 @@
+# Ote
+
+Free, lightweight qualitative data analysis for academic researchers on Windows and macOS.
+
+Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
+
+Ote 0.1.0 is a development prototype. Use fictional data only. The first local build targets Apple Silicon Macs. Windows testing and signed installers are pending.
+
+[Website](docs/index.html) · [User guide](docs/guide.html) · [Security and privacy](SECURITY.md)
+
+## Try the prototype
+
+Choose **Try a fictional interview** to save a new sample project, or **New project** to start empty. Choose a name. Confirming **Replace** overwrites an existing Ote project, including its undo history. Import a UTF-8 TXT file, select a passage and click a code or create one. Select another passage to attach a memo. With no selection, click a code to retrieve its passages across documents. Click an excerpt to jump back.
+
+Turn **Edit text** on to correct a transcript in place. Switch it off to save and return to coding, or choose **Cancel** to discard the draft. Completed actions save automatically. **Undo** also restores the previous saved state immediately after reopening. **Project → Save as** creates and switches to an independent copy. Keep separate backups. The project is unencrypted and retains the preceding revision, which may contain text removed during editing.
+
+The prototype stores JSON snapshots in SQLite with UTF-16 offsets and LF line endings. Large projects have not been tested. Make one local correction at a time. Editing treats everything between the first and last differences as one replacement, so review links after editing repeated text or several passages.
+
+## Saving and recovery
+
+Open **Project → Recent & backups** or choose **Recent & backups** on the start screen. Choose a recent path to reopen it. Use **Choose folder** to store future backups somewhere else. Make sure that location is writable and private. Older copies stay in their original folders.
+
+Completed actions save to the working file. The first change makes an independent backup if there has been no copy at this path in the last five minutes. Subsequent copies are triggered by changes after that interval. **Back up now** saves the current committed state immediately. Finish text edits and memo drafts first. Ote also backs up an existing project before replacing it. There is no automatic expiration.
+
+Choose **Restore copy** by date and original path. Give the recovered project a fresh name in the save dialog. Check a document, its highlighted passages and its memos before continuing. If the list is unavailable, choose **Open project** and open the backup .ote directly, then use **Save as**. Opening a backup directly allows changes to that copy.
+
+## REFI-QDA Project exchange
+
+Choose **QDPX** on the start screen or **Project → Project exchange · QDPX** in an open project. Select a local archive, review the import report and highlighted boundaries, then save an independent `.ote` project. The original archive is read only. To export, open the same dialog from a project and choose **Export current project**. Check the report before sharing. Archives include full text and identifying information.
+
+This is a text-focused implementation of [REFI-QDA Project 1.0](https://www.qdasoftware.org/project-implementation-files). The exchange uses Unicode code points. Automatic import uses exclusive end positions for the three [tested exporter versions](QDPX-TESTS.md) and Ote archives marked exclusive. Other imports and new exports default to inclusive ends. Choose exclusive if the producing or receiving tool counts the first character after a passage. Inspect the preview carefully, especially around emoji and line breaks. Invalid ranges are skipped and reported.
+
+| Material | Exchange behaviour |
+| --- | --- |
+| Documents | Internal UTF-8 plain text, including inline text. Windows line endings become LF. External files, PDFs, media and rich formatting are excluded. |
+| Codes | Hierarchy, definitions, code sets, overlapping assignments and colours. Incoming colours use the nearest Ote palette colour. |
+| Cases and variables | One whole-document participant per source, source groups, text, numeric, date and Boolean attributes. Case attributes are copied to member documents. |
+| Notes | Plain-text memos, project notes, references and passage annotations. Formatting, inline positions, memo tags and folders may be lost. |
+| Ote settings | Keep the original project for quotation collections, saved queries, stopwords, folder structure, shortcuts, coding rules and undo history. |
+
+The archive limit is 64 MiB compressed and 64 MiB expanded with up to 10,000 files. See the [public MAXQDA, NVivo and ATLAS.ti sample results](QDPX-TESTS.md) for verified counts, alterations and remaining compatibility limits.
+
+## Documents and imports
+
+In **Code**, click **Import** or drop files or a folder into an open project. Review the extracted text and any import notes, check the selected documents, then click **Import selected**. The batch is a single undo step. Folder structure is retained. Identical trimmed text for the same participant is unchecked by default. Review short or repeated answers before accepting the selection.
+
+Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. Word formatting, comments and embedded objects are not preserved. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
+
+For spreadsheets, use the first row for headings. Map columns to a participant ID, document name, group, answers and typed attributes. **Create documents from answers** creates one document per nonempty response row. The optional question codes apply only to answer text. **Update existing attributes** matches exact document names when mapped, otherwise participant IDs across interviews. Check replacements in the preview. Store identifiers with leading zeros as text.
+
+Drag a document onto a folder or the Documents heading. Use **…** for details, renaming or confirmed removal. Use the star to mark favourites and the sliders to filter by group or attribute. Folder paths use / and groups use commas. The people icon opens the same bulk editor available in Compare.
+
+## Coding workspace
+
+Select text to open the floating menu. Search with the magnifier, choose a recent code, or create a code or memo. **In vivo** starts with the selected words as the code name. Press **Esc** to clear a selection. Use **… → Edit → Number shortcut** on a code to pin a key from **1** to **9**. Select a passage and press that key or **R** to repeat the last code. Shortcuts pause while typing.
+
+The highlighter and stripe buttons control transcript markings independently. Click a stripe or **Adjust boundaries** in the passage list, reselect the desired text and choose **Apply**. Only that assignment changes. Drag either sidebar divider or focus it and use the arrow keys. The two buttons beside the Ote logo hide and restore each sidebar.
+
+## Code management
+
+Click a colour dot to choose a swatch. Click a code name to retrieve passages or apply it to selected text. Drag a name onto another code to nest it. Drop it on **Move to top level** to promote it. The **Parent** menu offers the same choices.
+
+Use **…** to rename a code, edit its definition, criteria or example, duplicate its assignments, split selected passages into a new code, merge into another branch or confirm deletion. The book icon opens the codebook. Click a name there to edit it. Counts include direct assignments only. Undo reverses each change.
+
+Older projects open with default colours. Use the current build for further edits, since older builds can discard new codebook fields.
+
+## Compare
+
+Choose **Try a sample comparison** to save a fictional four-interview project, or switch from **Code** to **Compare** in an existing project. Choose a code in each column. The sliders filter passages by text, document, group, participant and code hierarchy. A passage is a distinct text range within a document. Applying several matching codes to the same range counts it once.
+
+Use **Documents** to assign participant IDs and one or more groups per interview. In **By participant**, identical IDs share a row and blank IDs stay separate. **By document** keeps each interview on its own row. Missing matches remain visible. Expand a cell to see the rest of its excerpts.
+
+In **Independent**, scroll each column separately. Move columns with the arrows and drag the header edge to resize. Double-click the edge to restore automatic width. Detach a column to work on another display. Closing that window returns its column to the main workspace.
+
+Click the source and paragraph number to return to the transcript. **Context** adds one, three or five paragraphs on each side. **Recode** changes assignments on the exact excerpt and the sticky note adds a short annotation. The main window also has a notebook icon for adding the excerpt to a rich-text memo. Saved changes and undo are shared between windows. Layout, filters and unsaved annotation drafts are temporary.
+
+## Analyse
+
+Open **Try a sample comparison**, switch to **Analyse** and choose a scope. Click a count, bar or matrix cell to see the evidence, then click an excerpt to highlight the range in **Code**. Return to **Analyse** to continue reviewing.
+
+- **Overview** counts distinct ranges assigned directly to each code and documents containing those ranges. Coverage divides the union of a code’s ranges by the number of characters in the selected documents, including uncoded documents. Character counts use Unicode code points and include whitespace.
+- **Documents** shows counts, presence, percentage of all code assignments in each document, or text coverage. Use the heatmap to compare values within the current matrix.
+- **Co-occurrence** counts pairs of assignments from two different codes in one document. Overlap requires shared text. For containment, the row passage must include the column passage. Distance counts intervening characters. Adjacent ranges have distance zero. A paragraph is separated by one or more line breaks.
+- **Queries** starts with a code. Require or exclude relationships, group membership and attribute values. Combine conditions with **All** or **Any**. Saving stores the query and scope in the project. Each qualifying starting passage appears once, regardless of how many other passages matched.
+- **Words** uses case-insensitive word segmentation. Edit the project’s stopword list to exclude words from frequencies.
+- **Search** accepts literal phrases, whole words, case-sensitive text and regular expressions. Select the matches to code, review the passages and apply a new or existing code. Undo reverses the batch. Zero-length matches are skipped. Searches exceeding six seconds or 50,000 matches ask for a narrower search.
+
+**Export** previews the first five rows for CSV or XLSX. It exports the entire current result with the analysis name and scope. Check identifying text before sharing. The current build is intended for small research projects. Large pair matrices can be slow.
+
+## Publication figures
+
+In **Analyse**, set the scope and click the chart icon beside the document count. Click a bar, tree node or heatmap cell to inspect the passages behind it.
+
+- **Overview** offers frequency bars sorted by passage count and a code tree. Counts include direct assignments only.
+- **Documents** shows a heatmap or bars grouped by code. Choose the measure in Analyse before opening the figure.
+- **Co-occurrence** uses the current pair rule. A dash marks the diagonal, where a code would be compared with itself.
+- **Words** plots the most frequent words after applying the current filter and stopword list.
+
+Change the title, colour, row count or labels in the preview. Document numbers follow project order. Enable **Use document names** to include original names. Check every label and title before sharing. Figure settings are temporary and leave project data unchanged.
+
+Choose **SVG** for editable vector artwork, **PNG** for a 3× raster image or **PDF** to use the system print dialog. For PDF, check orientation and turn off headers and footers. Narrow the scope or reduce the row count if the figure is too dense for one page.
+
+## Memos and annotations
+
+Select text in **Code**. The sticky note adds a plain-text annotation. Older passage notes appear here as annotations. Use the pencil in **Passages** to edit one.
+
+Choose **Memo** to quote the selection in a new or existing memo. Use the notebook beside **Analyse** to open the memo library, write a standalone memo, or mark one as a project memo. All memos live in the current project. Search titles, text and tags, or filter by folder. **Save memo** commits the changes to the project.
+
+- Type **@** to insert a reference to a code, document or another memo. Click a reference to follow it. Renames update the displayed reference.
+- Use the book icon to insert a saved quotation. Click a quotation to return to the transcript. The memo keeps the original wording and flags changes. If you remove a document, its quoted text remains in memos.
+- Use the toolbar for headings, emphasis, lists, block quotes, web links and tables. Select a table cell and click the table icon to add rows or columns. Click a web link to inspect or edit its address locally.
+
+## Quotation collections
+
+Select text in **Code** or find an excerpt in the main **Compare** window and click its bookmark. Enter a new or existing collection name, choose **Illustrative** or **Counterexample** and optionally add a note. Open the bookmark beside **Analyse** to review a collection. Click a source name to return to the transcript.
+
+Quotations keep their saved wording. If the source changes, review the new wording with the pencil before exporting. You can adopt the replacement or remove the quotation. If you delete an entire passage, select a new passage to replace it. Removing a document also removes its quotations.
+
+**Preview export** shows every row. Only the quotation and role are included by default. Check optional fields and the wording itself for identifiers. Locations use paragraph numbers and one-based UTF-16 positions. Codes and annotations include overlapping links. The Memos column includes titles of memos that quote an overlapping passage. Context includes the surrounding paragraphs. DOCX groups details beside each quotation, XLSX keeps separate columns and PDF uses the system print dialog.
+
+## Reports and archives
+
+Open **Project → Reports & archive**. Choose Codebook, Coded passages, Documents, Memos, Attributes or Activity. Filter rows by a text fragment, select the fields and check the first five results. Filters search all columns. Review the complete output before sharing. Ote offers CSV, XLSX, DOCX, PDF through the system print dialog, TXT and Markdown. Rich memo formatting is flattened in reports. Activity records dates and broad actions from this version onwards, including undo and redo.
+
+Passages use one row per coding. Positions count UTF-16 units from zero, excluding the end. Context adds up to 80 units on each side. Quotation collections have their own manuscript preview with paragraph context.
+
+For a separate codebook, choose **Codebook → QDC**. The full hierarchy, definitions, palette colours and sets travel together. Criteria, examples and shortcuts stay in Ote. To bring codes into an open project, expand **Import a QDC codebook**, choose a file under 8 MiB, review names and warnings and click **Add**. Duplicate names get numeric suffixes. Use Undo to reverse the import.
+
+**Full archive · ZIP** includes the entire current project regardless of filters or field selection. Read manifest.json first. Use project.json for full memo structure, quotations, links and queries. The CSV files are reading copies. Document and memo IDs match the JSON. Code indexes are local to the snapshot. Original input files and previous revisions are excluded. For a working copy use **Project → Save as**.
+
+## Privacy and troubleshooting
+
+Use fictional data during the preview. Projects and backups are unencrypted. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
+
+- **Project changed elsewhere.** Use Save as with a new filename to keep your version. Reopen the other file separately to compare. Ote does not merge concurrent changes.
+- **Backup failed.** Check free space and write permissions, choose a local folder and try Back up now. A saved working project can still lack a backup.
+- **Cannot finish editing.** Review any affected passages in the transcript header. Confirm the changes or keep editing. Cancel discards the draft.
+- **Missing text.** Check file encoding, selectable PDF text and the import preview. The current reader limits files and declared expanded archive contents to 64 MiB with at most 10,000 entries. Split large inputs. OCR and RTF are unavailable.
+- **Missing exchange data.** Check the import report, the original application’s export settings and the passage end convention. Keep the originals. Direct import of native NVivo, ATLAS.ti and MAXQDA files is unverified.
+- **Excel export fails.** A cell can hold up to 32,767 characters. Reduce context or choose a text report.
+
+## Development
+
+With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+
+Run `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml`. Run `npm run build` then `node tests/workflow.mjs`, `node tests/library.mjs`, `node tests/compare.mjs`, `node tests/analysis.mjs`, `node tests/quotations.mjs`, `node tests/memos.mjs`, `node tests/figures.mjs` `node tests/qdpx.mjs` and `node tests/recovery.mjs` for Chrome interface tests with simulated native commands.
+
+For schema validation, set `REFI_XSD` to the local path of the [Project 1.0 schema](https://github.com/openqda/refi-tools/blob/main/docs/schemas/project/v1.0/Project.xsd) and run `node tests/qdpx.mjs` with `xmllint` installed.
+
+## Planned research workflow
+
+1. Import a set of interviews and a table of participant attributes into one portable project.
+2. Select a passage and apply one or more codes. Add a memo when an interpretation emerges.
+3. Compare two codes in independent columns, or align excerpts by participant to see where accounts differ.
+4. Save illustrative quotations with links to their sources and export them for a manuscript.
+
+Ote will leave the choice of method to the researcher. It will work offline without accounts, telemetry, AI services or subscription tiers.
+
+## Project documents
+
+- [Requirements](REQUIREMENTS.md) covers the 44 product decisions and the editable codebook.
+- [Interface design](DESIGN.md) describes the workspaces, colour system and interaction rules.
+- [Development plan](ROADMAP.md) defines the first working version and how to test it.
+
+## Research data
+
+Use fictional material in examples, screenshots, test files and issue reports. Never share participant data, project backups or identifiable quotations in this repository.
+
+## Licence
+
+Ote is licensed under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only).

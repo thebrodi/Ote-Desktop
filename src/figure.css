@@ -1,0 +1,113 @@
+.library:has(.figure-editor) {
+  width: min(1120px, 95vw);
+  max-height: 94vh;
+}
+.figure-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px;
+  height: min(750px, 90vh);
+  font-size: 13px;
+}
+.figure-line {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.figure-line button {
+  white-space: nowrap;
+}
+.figure-line select {
+  max-width: 115px;
+}
+.figure-content {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+.figure-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow: auto;
+  padding: 3px 6px 6px 2px;
+}
+.figure-settings summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.figure-settings details label {
+  margin-top: 12px;
+}
+.figure-settings .figure-line button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  padding: 0;
+}
+.figure-settings button[aria-pressed="true"] {
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
+}
+.figure-settings .figure-line input[type="color"] {
+  width: 32px;
+  height: 28px;
+  padding: 1px;
+  cursor: pointer;
+}
+.figure-paper {
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  padding: 16px;
+}
+.figure-paper > svg {
+  margin: auto;
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+  background: white;
+  box-shadow: 0 2px 10px #21132814;
+  stroke-width: 1;
+}
+.figure-paper g[role="button"] {
+  cursor: pointer;
+}
+.figure-paper g[role="button"]:is(:focus, :hover) {
+  outline: 2px solid #85728b;
+}
+#print-figure {
+  display: none;
+}
+@media print {
+  body:has(#print-figure) > :not(#print-figure) {
+    display: none !important;
+  }
+  html:has(#print-figure),
+  body:has(#print-figure) {
+    height: auto;
+    overflow: visible;
+    background: white;
+    margin: 0;
+  }
+  #print-figure {
+    display: block;
+    break-inside: avoid;
+  }
+  #print-figure svg {
+    width: 100%;
+    height: auto;
+    max-height: 96vh;
+    stroke-width: 1;
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

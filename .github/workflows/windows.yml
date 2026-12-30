@@ -1,0 +1,54 @@
+name: Windows preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri build -- --bundles msi
+      - name: Install, open the desktop window and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem src-tauri/target/release/bundle/msi/*.msi)
+          if ($files.Count -ne 1) { throw "Expected one x64 installer" }
+          $msi = $files[0].FullName
+          function Invoke-InstallerCheck([string]$mode) {
+            $result = Start-Process msiexec.exe -ArgumentList "$mode `"$msi`" /qn /norestart" -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "Windows Installer returned $($result.ExitCode)" }
+          }
+          Invoke-InstallerCheck '/i'
+          try {
+            $exe = Join-Path $env:ProgramFiles 'Ote/ote.exe'
+            $app = Start-Process $exe -PassThru
+            for ($i=0; $i -lt 45; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Application closed unexpectedly" }
+              if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
+            }
+            if ($app.MainWindowHandle -eq 0 -or !$app.Responding) { throw "No responsive desktop window" }
+            Write-Output "Ote window opened on Windows x64"
+            $app.CloseMainWindow() | Out-Null
+            if (!$app.WaitForExit(15000)) { throw "Ote did not close" }
+          } finally {
+            Invoke-InstallerCheck '/x'
+          }
+          if (Test-Path $exe) { throw "Application still installed" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error

@@ -1,0 +1,55 @@
+.exchange,
+.exchange-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.exchange {
+  align-items: stretch;
+  flex-direction: column;
+  padding: 20px 24px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.exchange-row:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding-block: 6px;
+}
+.exchange small {
+  white-space: normal;
+}
+.exchange summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.exchange ul,
+.exchange-passages {
+  max-height: 23vh;
+  overflow: auto;
+  background: var(--panel);
+  margin: 6px 0;
+  padding: 10px 24px;
+}
+.exchange-passages > div {
+  padding-block: 8px;
+  white-space: pre-wrap;
+  font:
+    16px/1.5 "Source Serif 4 Variable",
+    serif;
+}
+.exchange-passages small {
+  font:
+    12px "Schibsted Grotesk Variable",
+    sans-serif;
+}
+.exchange-passages mark {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: bold;
+}
+.exchange input {
+  accent-color: var(--accent);
+}

@@ -1,0 +1,286 @@
+@font-face {
+  font-family: Schibsted;
+  src: url(assets/sans.woff2);
+}
+@font-face {
+  font-family: Source;
+  src: url(assets/serif.woff2);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #302737;
+  background: #fcfaf7;
+  font:
+    16px/1.65 Schibsted,
+    sans-serif;
+}
+header,
+footer,
+.layout,
+.showcase,
+.intro,
+.more {
+  width: min(1120px, 91%);
+  margin: auto;
+}
+header,
+footer,
+nav,
+.brand,
+.actions,
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+header,
+footer {
+  justify-content: space-between;
+  padding: 23px 0;
+  border-bottom: 1px solid #e6dfe4;
+}
+.brand {
+  font-weight: 760;
+  font-size: 23px;
+  gap: 10px;
+  letter-spacing: -0.7px;
+}
+a {
+  color: #67336a;
+  text-underline-offset: 4px;
+}
+header a,
+footer a,
+.actions a {
+  text-decoration: none;
+  font-weight: 600;
+}
+nav,
+footer,
+.actions {
+  font-size: 14px;
+}
+a:hover {
+  text-decoration: underline;
+}
+h1,
+h2 {
+  font:
+    500 50px/1.07 Source,
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.intro {
+  text-align: center;
+  padding: 68px 0 42px;
+}
+.intro h1 {
+  font-size: clamp(47px, 6.6vw, 88px);
+}
+mark {
+  color: inherit;
+  background: linear-gradient(
+    transparent 62%,
+    #eedff0 62% 89%,
+    #995c98 89% 92%,
+    transparent 92%
+  );
+}
+.intro p {
+  max-width: 620px;
+  margin: 25px auto;
+  font-size: clamp(16px, 2vw, 20px);
+  color: #615965;
+}
+.actions,
+.switch {
+  justify-content: center;
+}
+.button,
+button {
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font:
+    600 14px Schibsted,
+    sans-serif;
+  padding: 13px 20px;
+}
+.button {
+  background: #5e3062;
+  color: white;
+}
+.showcase {
+  background: #eae3ed;
+  border-radius: 22px;
+  padding: 24px 4% 0;
+  overflow: hidden;
+}
+.switch {
+  gap: 4px;
+}
+button {
+  color: #483b4d;
+  background: none;
+  padding: 9px 18px;
+}
+button[aria-pressed="true"] {
+  color: #602962;
+  background: white;
+  box-shadow: 0 2px 6px #3f294114;
+}
+figure {
+  margin: 0;
+  text-align: center;
+}
+figcaption {
+  font-size: 14px;
+  margin: 12px 0 21px;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 35px #49304618;
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  padding: 64px 0;
+}
+.more h2 {
+  font-size: 30px;
+}
+footer {
+  border-top: 1px solid #e6dfe4;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 730px);
+  gap: 6%;
+  margin-block: 44px;
+}
+aside {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  max-height: 92vh;
+  overflow: auto;
+}
+aside a {
+  display: block;
+  font-size: 14px;
+  padding: 5px;
+  text-decoration: none;
+}
+aside a:hover {
+  background: #efe8ef;
+}
+input {
+  width: 100%;
+  font: inherit;
+  padding: 9px;
+  border-radius: 6px;
+  border: 1px solid #d5c9d6;
+  margin-bottom: 12px;
+}
+section[id] {
+  scroll-margin: 20px;
+  padding: 30px 0;
+  border-bottom: 1px solid #e6dfe4;
+}
+article {
+  overflow-wrap: anywhere;
+}
+article h2 {
+  font-size: 35px;
+}
+article li {
+  margin: 10px 0;
+}
+article table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+td,
+th {
+  border: 1px solid #dfd6de;
+  text-align: left;
+  padding: 9px;
+  vertical-align: top;
+}
+code {
+  background: #eee7ee;
+  padding: 2px 4px;
+}
+@media (max-width: 760px) {
+  .layout,
+  .more {
+    display: block;
+  }
+  aside {
+    position: static;
+    max-height: 260px;
+    margin-bottom: 30px;
+  }
+  .intro {
+    padding: 42px 0;
+  }
+  .more {
+    padding: 28px 0;
+  }
+  .more div {
+    margin-bottom: 26px;
+  }
+  header,
+  nav,
+  .actions {
+    gap: 14px;
+  }
+  nav {
+    font-size: 13px;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .switch button {
+    padding: 8px 11px;
+  }
+  .showcase {
+    padding-top: 16px;
+  }
+  article h1 {
+    font-size: 42px;
+  }
+}
+@media print {
+  aside,
+  header,
+  footer,
+  .actions,
+  .switch {
+    display: none;
+  }
+  .layout {
+    display: block;
+  }
+  section[hidden] {
+    display: block;
+  }
+}
+[hidden] {
+  display: none !important;
+}

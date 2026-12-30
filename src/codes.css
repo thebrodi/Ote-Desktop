@@ -1,0 +1,164 @@
+.code-line,
+.actions {
+  display: flex;
+  align-items: center;
+}
+.code-line {
+  border-radius: 6px;
+  gap: 2px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.code-line:hover {
+  background: var(--tint);
+}
+.code-line button,
+aside:last-child h3 button {
+  padding: 6px 4px;
+  justify-content: center;
+}
+.code-line button:hover {
+  background: var(--paper);
+}
+.code-line button.code-label {
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  cursor: grab;
+}
+.code-line button:first-child {
+  padding: 0;
+}
+.code-line button:first-child svg {
+  width: 16px;
+}
+.code-line i {
+  width: 13px;
+  height: 13px;
+}
+.code-line small {
+  margin: 0 3px;
+}
+.code-search,
+.code-panel input,
+.code-panel select,
+.code-panel textarea {
+  font: inherit;
+  font-size: 13px;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  width: 100%;
+}
+.code-search {
+  margin-bottom: 8px;
+}
+.root-target {
+  padding: 8px;
+  border: 1px dashed var(--accent);
+  font-size: 12px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
+  gap: 8px;
+  margin: 6px auto 10px;
+  width: fit-content;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.swatches button {
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+  color: white;
+}
+.swatches button:hover,
+.swatches button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.code-panel {
+  padding: 0;
+  width: min(505px, 95vw);
+  max-height: 88vh;
+}
+.code-panel form {
+  width: 100%;
+  gap: 12px;
+}
+.code-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.code-panel label {
+  display: grid;
+  gap: 5px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.code-panel textarea {
+  resize: vertical;
+  min-height: 48px;
+}
+.actions {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  justify-content: space-between;
+}
+.actions button {
+  font-size: 13px;
+}
+.code-panel .row {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 10px 0;
+}
+.code-panel label.excerpt {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  white-space: pre-wrap;
+  font:
+    16px "Source Serif 4 Variable",
+    serif;
+}
+.excerpt input {
+  width: auto;
+  accent-color: var(--accent);
+}
+.problem {
+  color: var(--accent);
+  font-weight: 600;
+}
+.code-panel:has(table) {
+  padding: 20px;
+  width: min(1100px, 95vw);
+}
+.code-panel:has(table) .row {
+  justify-content: start;
+}
+.code-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.code-panel td,
+.code-panel th {
+  padding: 10px 7px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  max-width: 180px;
+}
+.code-panel td button {
+  padding: 0;
+  color: var(--accent);
+}
+.root-target, .code-search {height:35px;margin-bottom:8px;}

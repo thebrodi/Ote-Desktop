@@ -1,0 +1,212 @@
+.panel-buttons,
+.mark-controls,
+.quick,
+.recents {
+  display: flex;
+  align-items: center;
+}
+.panel-buttons button,
+.mark-controls button,
+.passage button:not(:first-child) {
+  padding: 6px;
+}
+.mark-controls [aria-pressed="false"] {
+  opacity: 0.47;
+}
+.mark-controls [aria-pressed="true"] {
+  color: var(--accent);
+}
+.passage {
+  gap: 0;
+}
+.divider {
+  cursor: col-resize;
+  touch-action: none;
+  position: relative;
+  z-index: 1;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
+}
+.divider:hover,
+.divider:active {
+  background: var(--accent);
+}
+
+.reader nav {
+  gap: 5px;
+}
+.hint {
+  margin-left: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact .hint {
+  display: none;
+}
+.compact nav {
+  padding-inline: 9px;
+  gap: 4px;
+}
+.compact nav button {
+  padding-inline: 6px;
+}
+.transcript {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+article {
+  min-height: 0;
+  padding-right: max(52px, 6%, (100% - 680px)/2);
+}
+.stripe-window {
+  position: absolute;
+  inset: 0 12px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stripe {
+  position: absolute;
+  width: 5px;
+  padding: 0;
+  pointer-events: auto;
+  border-radius: 4px;
+}
+.stripe:hover,
+.stripe[data-current] {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.floating {
+  position: fixed;
+  z-index: 3;
+  max-width: calc(100vw - 20px);
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: 0 4px 18px #24162624;
+  font-size: 13px;
+  width: 393px;
+}
+.quick {
+  justify-content: space-between;
+}
+.quick button {
+  padding: 7px;
+  gap: 4px;
+}
+.quick button svg {
+  width: 15px;
+  height: 15px;
+}
+.floating input {
+  width: 100%;
+  padding: 7px 9px;
+  margin: 4px 0;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+.recents:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 3px;
+}
+.recents button,
+.results button {
+  padding: 6px 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.floating button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.results {
+  max-height: min(140px, 22vh);
+  overflow: auto;
+}
+.results button {
+  width: 100%;
+}
+kbd {
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  padding: 1px 4px;
+}
+@media (max-width: 950px) {
+  header {
+    padding-inline: 10px;
+    gap: 3px;
+  }
+  header button {
+    padding-inline: 6px;
+  }
+}
+#project-menu {
+  position: fixed;
+  inset: 54px 14px auto auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  color: inherit;
+  box-shadow: 0 6px 26px #24162622;
+}
+#project-menu button,
+.backup-list button {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#project-menu .primary {
+  background: transparent;
+  color: inherit;
+}
+#project-menu button:hover {
+  background: var(--tint);
+}
+.backup-list {
+  overflow: auto;
+  max-height: 23vh;
+  background: var(--panel);
+}
+.recovery small {
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.library .fields label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-direction: row;
+}
+.reports td {
+  min-width: 120px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  padding: 6px;
+}
+.reports tr:first-child {
+  font-weight: bold;
+  background: var(--tint);
+}

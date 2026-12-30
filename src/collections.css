@@ -1,0 +1,142 @@
+.collections,
+.library .collections form,
+.collections label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+}
+.collections {
+  padding: 20px 24px;
+  font-size: 13px;
+}
+.collections p {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.collections label {
+  gap: 5px;
+  flex: 1;
+}
+.collections blockquote {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  font:
+    17px/1.5 "Source Serif 4 Variable",
+    serif;
+}
+.collections form blockquote {
+  max-height: 22vh;
+  overflow: auto;
+}
+.collections .qbar,
+.quote-fields,
+.quote-fields label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-direction: row;
+}
+.quote-fields {
+  flex-wrap: wrap;
+}
+.quote-fields label {
+  flex: none;
+}
+.collections .qbar > * {
+  min-width: 0;
+}
+.collections .qbar button {
+  padding: 7px;
+  flex-shrink: 0;
+}
+.collections .qbar .qsource {
+  color: var(--accent);
+  padding-left: 0;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.collections .qbar > select {
+  width: auto;
+  max-width: 55%;
+}
+.collections .qitem {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.quote-grid {
+  overflow: auto;
+  max-height: 42vh;
+}
+.library .quote-grid table {
+  table-layout: auto;
+  border-collapse: collapse;
+}
+.quote-grid :is(th, td) {
+  min-width: 130px;
+  padding: 8px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  border-bottom: 1px solid var(--line);
+}
+.quote-grid :is(th, td):first-child {
+  min-width: 260px;
+}
+.quote-grid th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+#print-quotes {
+  display: none;
+}
+@media print {
+  body:has(#print-quotes) > :not(#print-quotes),
+  dialog.library {
+    display: none !important;
+  }
+  html:has(#print-quotes),
+  body:has(#print-quotes) {
+    height: auto;
+    overflow: visible;
+    background: white;
+    color: black;
+  }
+  #print-quotes {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 10pt;
+  }
+  #print-quotes > div {
+    break-inside: avoid;
+    border-bottom: 1px solid #ccc;
+    padding: 12pt 0;
+  }
+  #print-quotes blockquote {
+    margin: 0 0 6pt;
+    font:
+      13pt/1.5 "Source Serif 4 Variable",
+      serif;
+  }
+}
+.collections p {
+  font: inherit;
+  line-height: 1.55;
+}
+.library .collections .quote-fields label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.collections .quote-fields input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.collections .quote-fields {
+  gap: 12px;
+}

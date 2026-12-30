@@ -1,0 +1,42 @@
+{
+  "name": "ote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5",
+    "@fontsource-variable/source-serif-4": "^5",
+    "@tauri-apps/api": "^2",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "fflate": "^0.8.4",
+    "lucide-react": "^0.468.0",
+    "papaparse": "^5.7.2",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19",
+    "react-dom": "^19",
+    "read-excel-file": "^9.3.34"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^22",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright": "^1",
+    "prettier": "^3",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vite": "^6"
+  }
+}

@@ -1,0 +1,178 @@
+.library:has(.notebook) {
+  width: min(980px, 94vw);
+  max-height: 92vh;
+}
+.notebook {
+  display: grid;
+  grid-template-columns: clamp(188px, 22vw, 240px) minmax(0, 1fr);
+  height: min(740px, 89vh);
+  font-size: 13px;
+}
+.memo-index,
+.memo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  min-height: 0;
+  overflow: auto;
+}
+.memo-index {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.memo-index p,
+.memo-picker p {
+  font: inherit;
+  line-height: 1.55;
+  margin: 6px;
+}
+.memo-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.memo-line label,
+.memo-line small {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.memo-line select {
+  max-width: 48%;
+}
+.memo-line button {
+  padding: 7px;
+  flex-shrink: 0;
+}
+.memo-line button.primary {
+  padding: 8px 14px;
+}
+.memo-entry {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.memo-entry[aria-pressed="true"],
+.memo-tools button[aria-pressed="true"],
+.mention {
+  background: var(--tint);
+  color: var(--accent);
+}
+.library .memo-page input.memo-title {
+  font-size: 21px;
+  font-weight: 650;
+  border: 0;
+  padding: 4px;
+}
+.memo-tools {
+  border-block: 1px solid var(--line);
+  gap: 3px;
+  padding: 4px 0;
+}
+.memo-body {
+  flex: 1;
+  overflow: auto;
+  min-height: 95px;
+}
+.memo-body .tiptap {
+  min-height: 100%;
+  outline: none;
+  padding: 6px 8px;
+  font:
+    17px/1.6 "Source Serif 4 Variable",
+    Georgia,
+    serif;
+}
+.memo-body .tiptap p {
+  font: inherit;
+  color: inherit;
+  margin: 0 0 0.65em;
+}
+.memo-body .tiptap strong {
+  display: inline;
+  font: inherit;
+  font-weight: bold;
+  white-space: normal;
+}
+.memo-body .tiptap h2 {
+  font-size: 1.3em;
+  margin: 8px 0;
+}
+.memo-body blockquote,
+.citation {
+  border-left: 3px solid var(--accent);
+  padding: 6px 14px;
+  margin: 12px 0;
+  background: var(--panel);
+}
+.citation,
+.mention {
+  cursor: pointer;
+}
+.mention {
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.citation small,
+.memo-body .citation strong {
+  font:
+    12px "Schibsted Grotesk Variable",
+    sans-serif;
+  color: var(--accent);
+}
+.memo-body .tiptap .citation strong {
+  font-size: 13px;
+}
+.memo-body a {
+  color: var(--accent);
+}
+.memo-body .tiptap table {
+  border-collapse: collapse;
+}
+.memo-body .tiptap :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 5px;
+  vertical-align: top;
+}
+.memo-body .tiptap th {
+  background: var(--panel);
+}
+.memo-picker {
+  overflow: auto;
+  max-height: 25vh;
+  flex-shrink: 0;
+  background: var(--panel);
+  padding: 6px;
+  border-radius: 6px;
+}
+.memo-picker > button {
+  width: 100%;
+  justify-content: space-between;
+}
+.memo-picker > .memo-line {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+@media (max-height: 650px) {
+  .memo-page {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+  .memo-picker {
+    max-height: 19vh;
+  }
+}
+.memo-body .tiptap em {
+  display: inline;
+  overflow: visible;
+  font: inherit;
+  font-style: italic;
+}
+.memo-body .ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.memo-line input[type="checkbox"] {
+  accent-color: var(--accent);
+}

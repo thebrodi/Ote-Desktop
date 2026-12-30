@@ -1,0 +1,13 @@
+[package]
+name="ote"
+version="0.1.0"
+edition="2021"
+license="GPL-3.0-only"
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+[dependencies]
+tauri= { version = "2", features = [] }
+rfd="0.15"
+rusqlite= {version="0.41", features= ["bundled"] }
+serde_json="1"
+tempfile="3"

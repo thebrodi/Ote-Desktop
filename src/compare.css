@@ -1,0 +1,296 @@
+.workspace-switch,
+.compare-bar,
+.column-title,
+.column-info,
+.card-actions,
+.co-labels,
+.co-labels span,
+.compare-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.workspace-switch {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.workspace-switch button {
+  padding: 6px 11px;
+  font-size: 13px;
+}
+.workspace-switch [aria-pressed="true"],
+.column-title [aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.comparison {
+  height: calc(100vh - 62px);
+  font-size: 13px;
+}
+.comparison.detached {
+  height: 100vh;
+}
+.compare-bar {
+  flex: none;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.comparison select,
+.comparison input,
+.comparison textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 7px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.compare-bar select {
+  margin-left: 10px;
+}
+.blank {
+  margin: auto;
+  color: var(--muted);
+  font-size: 15px;
+}
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  overflow: auto;
+  align-content: start;
+}
+.independent {
+  grid-template-rows: minmax(0, 1fr);
+}
+.compare-column {
+  min-height: 0;
+  min-width: 0;
+}
+.column-head,
+.axis,
+.row-name {
+  background: var(--panel);
+  border: solid var(--line);
+  border-width: 0 1px 1px 0;
+  padding: 12px 16px;
+  position: relative;
+}
+.column-head {
+  flex: none;
+  padding-bottom: 7px;
+}
+.column-title select {
+  font-size: 15px;
+  font-weight: 650;
+  border: 0;
+  background: transparent;
+  padding: 5px 0;
+  flex: 1;
+}
+.column-title button,
+.column-info button,
+.card-actions button {
+  padding: 5px;
+}
+.column-title svg,
+.column-info svg,
+.card-actions svg,
+.source-link svg,
+.compare-note svg {
+  width: 15px;
+  height: 15px;
+}
+.column-info {
+  margin-top: 5px;
+}
+.column-info button {
+  font-size: 12px;
+  color: var(--muted);
+}
+.column-grip {
+  position: absolute;
+  width: 9px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  touch-action: none;
+  cursor: col-resize;
+}
+.column-grip:hover,
+.column-grip:active {
+  border-right: 3px solid var(--accent);
+}
+.compare-filters,
+.inline-edit {
+  display: grid;
+  gap: 7px;
+  padding: 9px 0;
+}
+.inline-edit textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.inline-edit .row {
+  justify-content: flex-end;
+}
+.evidence {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  background: var(--paper);
+}
+.independent .evidence,
+.detached .evidence {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.aligned .column-head,
+.axis {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.axis,
+.row-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.axis {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.row-name {
+  padding-top: 20px;
+}
+.aligned .evidence {
+  border-bottom: 1px solid var(--line);
+}
+.no-match {
+  padding: 22px;
+}
+.excerpt-card {
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.aligned .excerpt-card:last-child {
+  border-bottom: 0;
+}
+.source-link {
+  color: var(--accent);
+  font-size: 12px;
+  padding: 3px 4px;
+  margin-left: -4px;
+}
+.excerpt-card blockquote {
+  margin: 10px 0 12px;
+  font:
+    18px/1.53 "Source Serif 4 Variable",
+    Georgia,
+    serif;
+  white-space: pre-wrap;
+}
+.excerpt-card blockquote span {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+.co-labels {
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 5px 14px;
+}
+.co-labels i {
+  width: 9px;
+  height: 9px;
+}
+.compare-note {
+  background: var(--tint);
+  padding: 9px;
+  border-radius: 6px;
+  align-items: start;
+  white-space: pre-wrap;
+  margin-top: 8px;
+}
+.card-actions {
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0 0 -4px;
+  gap: 10px;
+}
+.card-actions select {
+  font-size: 12px;
+  padding: 4px;
+  border: 0;
+  background: var(--panel);
+}
+.more {
+  margin: 6px 10px;
+  color: var(--accent);
+}
+@media (max-width: 1110px) {
+  header {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  header button,
+  .workspace-switch button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 960px) {
+  header > button[title^="Save"],
+  header > button[title$="project"] {
+    font-size: 0;
+    gap: 0;
+  }
+  header > button[title^="Save"] svg,
+  header > button[title$="project"] svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+.compare-bar {
+  padding-block: 5px;
+}
+.compare-bar select {
+  margin-left: 0;
+  border-color: transparent;
+  background: var(--panel);
+}
+.column-head {
+  container-type: inline-size;
+  padding-block: 7px;
+}
+@container (min-width: 465px) {
+  .column-title {
+    margin-right: 155px;
+  }
+  .column-info:not(:has(button[title="Clear filters"])) {
+    position: absolute;
+    right: 12px;
+    top: 7px;
+    width: 144px;
+    margin: 0;
+    height: 30px;
+  }
+  .column-title:has(+ .column-info button[title="Clear filters"]) {
+    margin-right: 0;
+  }
+}
+.card-actions {
+  gap: 6px;
+  margin-top: 6px;
+}

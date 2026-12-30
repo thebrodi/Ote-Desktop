@@ -1,0 +1,29 @@
+{
+  "productName": "Ote",
+  "identifier": "org.thebrodi.ote",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Ote",
+        "dragDropEnabled": false,
+        "width": 1180,
+        "height": 780,
+        "minWidth": 850,
+        "minHeight": 550
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; worker-src 'self' blob:; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"]
+  }
+}

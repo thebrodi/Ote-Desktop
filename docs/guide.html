@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Ote is a free, open-source desktop application for coding interviews, comparing passages and writing research memos offline."
+    />
+    <title>User guide · Ote</title>
+    <link rel="icon" href="assets/ote.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"
+        ><img width="38" height="38" src="assets/ote.svg" alt="" />Ote</a
+      >
+      <nav>
+        <a href="guide.html">User guide</a
+        ><a href="https://github.com/thebrodi/Ote-Desktop">GitHub ↗</a>
+      </nav>
+    </header>
+    <main class="layout">
+      <aside>
+        <input
+          type="search"
+          aria-label="Search guide"
+          placeholder="Search the guide"
+        /><a href="#setup">Setup</a
+        ><a href="#try-the-prototype">Try the prototype</a
+        ><a href="#saving-and-recovery">Saving and recovery</a
+        ><a href="#refi-qda-project-exchange">REFI-QDA Project exchange</a
+        ><a href="#documents-and-imports">Documents and imports</a
+        ><a href="#coding-workspace">Coding workspace</a
+        ><a href="#code-management">Code management</a
+        ><a href="#compare">Compare</a><a href="#analyse">Analyse</a
+        ><a href="#publication-figures">Publication figures</a
+        ><a href="#memos-and-annotations">Memos and annotations</a
+        ><a href="#quotation-collections">Quotation collections</a
+        ><a href="#reports-and-archives">Reports and archives</a
+        ><a href="#privacy-and-troubleshooting">Privacy and troubleshooting</a
+        ><a href="#development">Development</a>
+      </aside>
+      <article>
+        <h1>Ote user guide</h1>
+        <p hidden id="empty">No sections found. Try “codes” or “backup”.</p>
+        <section id="setup">
+          <h2>Setup</h2>
+          <p>
+            This free, open-source preview targets Apple Silicon Macs. Windows
+            testing and signed installers are pending. Use fictional material
+            only.
+          </p>
+          <p>
+            Install Node.js 22, Rust and the
+            <a href="https://v2.tauri.app/start/prerequisites/"
+              >Tauri 2 prerequisites</a
+            >
+            for macOS. Download the
+            <a href="https://github.com/thebrodi/Ote-Desktop">source</a> and open
+            Terminal in its folder. Run <code>npm ci</code> and then
+            <code>npm run tauri dev</code>. For a standalone local build, run
+            <code>npm run tauri build -- --bundles app</code>. Open Ote.app
+            under src-tauri/target/release/bundle/macos. Initial setup downloads
+            dependencies. Research workflows run offline.
+          </p>
+        </section>
+        <section id="try-the-prototype">
+          <h2>Try the prototype</h2>
+          <p>
+            Choose <strong>Try a fictional interview</strong> to save a new
+            sample project, or <strong>New project</strong> to start empty.
+            Choose a name. Confirming <strong>Replace</strong> overwrites an
+            existing Ote project, including its undo history. Import a UTF-8 TXT
+            file, select a passage and click a code or create one. Select
+            another passage to attach a memo. With no selection, click a code to
+            retrieve its passages across documents. Click an excerpt to jump
+            back.
+          </p>
+          <p>
+            Turn <strong>Edit text</strong> on to correct a transcript in place.
+            Switch it off to save and return to coding, or choose
+            <strong>Cancel</strong> to discard the draft. Completed actions save
+            automatically. <strong>Undo</strong> also restores the previous
+            saved state immediately after reopening.
+            <strong>Project → Save as</strong> creates and switches to an
+            independent copy. Keep separate backups. The project is unencrypted
+            and retains the preceding revision, which may contain text removed
+            during editing.
+          </p>
+          <p>
+            The prototype stores JSON snapshots in SQLite with UTF-16 offsets
+            and LF line endings. Large projects have not been tested. Make one
+            local correction at a time. Editing treats everything between the
+            first and last differences as one replacement, so review links after
+            editing repeated text or several passages.
+          </p>
+        </section>
+        <section id="saving-and-recovery">
+          <h2>Saving and recovery</h2>
+          <p>
+            Open <strong>Project → Recent &amp; backups</strong> or choose
+            <strong>Recent &amp; backups</strong> on the start screen. Choose a
+            recent path to reopen it. Use <strong>Choose folder</strong> to
+            store future backups somewhere else. Make sure that location is
+            writable and private. Older copies stay in their original folders.
+          </p>
+          <p>
+            Completed actions save to the working file. The first change makes
+            an independent backup if there has been no copy at this path in the
+            last five minutes. Subsequent copies are triggered by changes after
+            that interval. <strong>Back up now</strong> saves the current
+            committed state immediately. Finish text edits and memo drafts
+            first. Ote also backs up an existing project before replacing it.
+            There is no automatic expiration.
+          </p>
+          <p>
+            Choose <strong>Restore copy</strong> by date and original path. Give
+            the recovered project a fresh name in the save dialog. Check a
+            document, its highlighted passages and its memos before continuing.
+            If the list is unavailable, choose <strong>Open project</strong> and
+            open the backup .ote directly, then use <strong>Save as</strong>.
+            Opening a backup directly allows changes to that copy.
+          </p>
+        </section>
+        <section id="refi-qda-project-exchange">
+          <h2>REFI-QDA Project exchange</h2>
+          <p>
+            Choose <strong>QDPX</strong> on the start screen or
+            <strong>Project → Project exchange · QDPX</strong> in an open
+            project. Select a local archive, review the import report and
+            highlighted boundaries, then save an independent
+            <code>.ote</code> project. The original archive is read only. To
+            export, open the same dialog from a project and choose
+            <strong>Export current project</strong>. Check the report before
+            sharing. Archives include full text and identifying information.
+          </p>
+          <p>
+            This is a text-focused implementation of
+            <a href="https://www.qdasoftware.org/project-implementation-files"
+              >REFI-QDA Project 1.0</a
+            >. The exchange uses Unicode code points. Automatic import uses
+            exclusive end positions for the three
+            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
+              >tested exporter versions</a
+            >
+            and Ote archives marked exclusive. Other imports and new exports
+            default to inclusive ends. Choose exclusive if the producing or
+            receiving tool counts the first character after a passage. Inspect
+            the preview carefully, especially around emoji and line breaks.
+            Invalid ranges are skipped and reported.
+          </p>
+          <table>
+            <tr>
+              <td>Material</td>
+              <td>Exchange behaviour</td>
+            </tr>
+            <tr>
+              <td>Documents</td>
+              <td>
+                Internal UTF-8 plain text, including inline text. Windows line
+                endings become LF. External files, PDFs, media and rich
+                formatting are excluded.
+              </td>
+            </tr>
+            <tr>
+              <td>Codes</td>
+              <td>
+                Hierarchy, definitions, code sets, overlapping assignments and
+                colours. Incoming colours use the nearest Ote palette colour.
+              </td>
+            </tr>
+            <tr>
+              <td>Cases and variables</td>
+              <td>
+                One whole-document participant per source, source groups, text,
+                numeric, date and Boolean attributes. Case attributes are copied
+                to member documents.
+              </td>
+            </tr>
+            <tr>
+              <td>Notes</td>
+              <td>
+                Plain-text memos, project notes, references and passage
+                annotations. Formatting, inline positions, memo tags and folders
+                may be lost.
+              </td>
+            </tr>
+            <tr>
+              <td>Ote settings</td>
+              <td>
+                Keep the original project for quotation collections, saved
+                queries, stopwords, folder structure, shortcuts, coding rules
+                and undo history.
+              </td>
+            </tr>
+          </table>
+          <p>
+            The archive limit is 64 MiB compressed and 64 MiB expanded with up
+            to 10,000 files. See the
+            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
+              >public MAXQDA, NVivo and ATLAS.ti sample results</a
+            >
+            for verified counts, alterations and remaining compatibility limits.
+          </p>
+        </section>
+        <section id="documents-and-imports">
+          <h2>Documents and imports</h2>
+          <p>
+            In <strong>Code</strong>, click <strong>Import</strong> or drop
+            files or a folder into an open project. Review the extracted text
+            and any import notes, check the selected documents, then click
+            <strong>Import selected</strong>. The batch is a single undo step.
+            Folder structure is retained. Identical trimmed text for the same
+            participant is unchecked by default. Review short or repeated
+            answers before accepting the selection.
+          </p>
+          <p>
+            Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text
+            (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. Word
+            formatting, comments and embedded objects are not preserved. PDF
+            reading order and line breaks depend on the source. Scans require
+            external OCR. Keep original files separately.
+          </p>
+          <p>
+            For spreadsheets, use the first row for headings. Map columns to a
+            participant ID, document name, group, answers and typed attributes.
+            <strong>Create documents from answers</strong> creates one document
+            per nonempty response row. The optional question codes apply only to
+            answer text. <strong>Update existing attributes</strong> matches
+            exact document names when mapped, otherwise participant IDs across
+            interviews. Check replacements in the preview. Store identifiers
+            with leading zeros as text.
+          </p>
+          <p>
+            Drag a document onto a folder or the Documents heading. Use
+            <strong>…</strong> for details, renaming or confirmed removal. Use
+            the star to mark favourites and the sliders to filter by group or
+            attribute. Folder paths use / and groups use commas. The people icon
+            opens the same bulk editor available in Compare.
+          </p>
+        </section>
+        <section id="coding-workspace">
+          <h2>Coding workspace</h2>
+          <p>
+            Select text to open the floating menu. Search with the magnifier,
+            choose a recent code, or create a code or memo.
+            <strong>In vivo</strong> starts with the selected words as the code
+            name. Press <strong>Esc</strong> to clear a selection. Use
+            <strong>… → Edit → Number shortcut</strong> on a code to pin a key
+            from <strong>1</strong> to <strong>9</strong>. Select a passage and
+            press that key or <strong>R</strong> to repeat the last code.
+            Shortcuts pause while typing.
+          </p>
+          <p>
+            The highlighter and stripe buttons control transcript markings
+            independently. Click a stripe or
+            <strong>Adjust boundaries</strong> in the passage list, reselect the
+            desired text and choose <strong>Apply</strong>. Only that assignment
+            changes. Drag either sidebar divider or focus it and use the arrow
+            keys. The two buttons beside the Ote logo hide and restore each
+            sidebar.
+          </p>
+        </section>
+        <section id="code-management">
+          <h2>Code management</h2>
+          <p>
+            Click a colour dot to choose a swatch. Click a code name to retrieve
+            passages or apply it to selected text. Drag a name onto another code
+            to nest it. Drop it on <strong>Move to top level</strong> to promote
+            it. The <strong>Parent</strong> menu offers the same choices.
+          </p>
+          <p>
+            Use <strong>…</strong> to rename a code, edit its definition,
+            criteria or example, duplicate its assignments, split selected
+            passages into a new code, merge into another branch or confirm
+            deletion. The book icon opens the codebook. Click a name there to
+            edit it. Counts include direct assignments only. Undo reverses each
+            change.
+          </p>
+          <p>
+            Older projects open with default colours. Use the current build for
+            further edits, since older builds can discard new codebook fields.
+          </p>
+        </section>
+        <section id="compare">
+          <h2>Compare</h2>
+          <p>
+            Choose <strong>Try a sample comparison</strong> to save a fictional
+            four-interview project, or switch from <strong>Code</strong> to
+            <strong>Compare</strong> in an existing project. Choose a code in
+            each column. The sliders filter passages by text, document, group,
+            participant and code hierarchy. A passage is a distinct text range
+            within a document. Applying several matching codes to the same range
+            counts it once.
+          </p>
+          <p>
+            Use <strong>Documents</strong> to assign participant IDs and one or
+            more groups per interview. In <strong>By participant</strong>,
+            identical IDs share a row and blank IDs stay separate.
+            <strong>By document</strong> keeps each interview on its own row.
+            Missing matches remain visible. Expand a cell to see the rest of its
+            excerpts.
+          </p>
+          <p>
+            In <strong>Independent</strong>, scroll each column separately. Move
+            columns with the arrows and drag the header edge to resize.
+            Double-click the edge to restore automatic width. Detach a column to
+            work on another display. Closing that window returns its column to
+            the main workspace.
+          </p>
+          <p>
+            Click the source and paragraph number to return to the transcript.
+            <strong>Context</strong> adds one, three or five paragraphs on each
+            side. <strong>Recode</strong> changes assignments on the exact
+            excerpt and the sticky note adds a short annotation. The main window
+            also has a notebook icon for adding the excerpt to a rich-text memo.
+            Saved changes and undo are shared between windows. Layout, filters
+            and unsaved annotation drafts are temporary.
+          </p>
+        </section>
+        <section id="analyse">
+          <h2>Analyse</h2>
+          <p>
+            Open <strong>Try a sample comparison</strong>, switch to
+            <strong>Analyse</strong> and choose a scope. Click a count, bar or
+            matrix cell to see the evidence, then click an excerpt to highlight
+            the range in <strong>Code</strong>. Return to
+            <strong>Analyse</strong> to continue reviewing.
+          </p>
+          <ul>
+            <li>
+              <strong>Overview</strong> counts distinct ranges assigned directly
+              to each code and documents containing those ranges. Coverage
+              divides the union of a code’s ranges by the number of characters
+              in the selected documents, including uncoded documents. Character
+              counts use Unicode code points and include whitespace.
+            </li>
+            <li>
+              <strong>Documents</strong> shows counts, presence, percentage of
+              all code assignments in each document, or text coverage. Use the
+              heatmap to compare values within the current matrix.
+            </li>
+            <li>
+              <strong>Co-occurrence</strong> counts pairs of assignments from
+              two different codes in one document. Overlap requires shared text.
+              For containment, the row passage must include the column passage.
+              Distance counts intervening characters. Adjacent ranges have
+              distance zero. A paragraph is separated by one or more line
+              breaks.
+            </li>
+            <li>
+              <strong>Queries</strong> starts with a code. Require or exclude
+              relationships, group membership and attribute values. Combine
+              conditions with <strong>All</strong> or <strong>Any</strong>.
+              Saving stores the query and scope in the project. Each qualifying
+              starting passage appears once, regardless of how many other
+              passages matched.
+            </li>
+            <li>
+              <strong>Words</strong> uses case-insensitive word segmentation.
+              Edit the project’s stopword list to exclude words from
+              frequencies.
+            </li>
+            <li>
+              <strong>Search</strong> accepts literal phrases, whole words,
+              case-sensitive text and regular expressions. Select the matches to
+              code, review the passages and apply a new or existing code. Undo
+              reverses the batch. Zero-length matches are skipped. Searches
+              exceeding six seconds or 50,000 matches ask for a narrower search.
+            </li>
+          </ul>
+          <p>
+            <strong>Export</strong> previews the first five rows for CSV or
+            XLSX. It exports the entire current result with the analysis name
+            and scope. Check identifying text before sharing. The current build
+            is intended for small research projects. Large pair matrices can be
+            slow.
+          </p>
+        </section>
+        <section id="publication-figures">
+          <h2>Publication figures</h2>
+          <p>
+            In <strong>Analyse</strong>, set the scope and click the chart icon
+            beside the document count. Click a bar, tree node or heatmap cell to
+            inspect the passages behind it.
+          </p>
+          <ul>
+            <li>
+              <strong>Overview</strong> offers frequency bars sorted by passage
+              count and a code tree. Counts include direct assignments only.
+            </li>
+            <li>
+              <strong>Documents</strong> shows a heatmap or bars grouped by
+              code. Choose the measure in Analyse before opening the figure.
+            </li>
+            <li>
+              <strong>Co-occurrence</strong> uses the current pair rule. A dash
+              marks the diagonal, where a code would be compared with itself.
+            </li>
+            <li>
+              <strong>Words</strong> plots the most frequent words after
+              applying the current filter and stopword list.
+            </li>
+          </ul>
+          <p>
+            Change the title, colour, row count or labels in the preview.
+            Document numbers follow project order. Enable
+            <strong>Use document names</strong> to include original names. Check
+            every label and title before sharing. Figure settings are temporary
+            and leave project data unchanged.
+          </p>
+          <p>
+            Choose <strong>SVG</strong> for editable vector artwork,
+            <strong>PNG</strong> for a 3× raster image or
+            <strong>PDF</strong> to use the system print dialog. For PDF, check
+            orientation and turn off headers and footers. Narrow the scope or
+            reduce the row count if the figure is too dense for one page.
+          </p>
+        </section>
+        <section id="memos-and-annotations">
+          <h2>Memos and annotations</h2>
+          <p>
+            Select text in <strong>Code</strong>. The sticky note adds a
+            plain-text annotation. Older passage notes appear here as
+            annotations. Use the pencil in <strong>Passages</strong> to edit
+            one.
+          </p>
+          <p>
+            Choose <strong>Memo</strong> to quote the selection in a new or
+            existing memo. Use the notebook beside <strong>Analyse</strong> to
+            open the memo library, write a standalone memo, or mark one as a
+            project memo. All memos live in the current project. Search titles,
+            text and tags, or filter by folder.
+            <strong>Save memo</strong> commits the changes to the project.
+          </p>
+          <ul>
+            <li>
+              Type <strong>@</strong> to insert a reference to a code, document
+              or another memo. Click a reference to follow it. Renames update
+              the displayed reference.
+            </li>
+            <li>
+              Use the book icon to insert a saved quotation. Click a quotation
+              to return to the transcript. The memo keeps the original wording
+              and flags changes. If you remove a document, its quoted text
+              remains in memos.
+            </li>
+            <li>
+              Use the toolbar for headings, emphasis, lists, block quotes, web
+              links and tables. Select a table cell and click the table icon to
+              add rows or columns. Click a web link to inspect or edit its
+              address locally.
+            </li>
+          </ul>
+        </section>
+        <section id="quotation-collections">
+          <h2>Quotation collections</h2>
+          <p>
+            Select text in <strong>Code</strong> or find an excerpt in the main
+            <strong>Compare</strong> window and click its bookmark. Enter a new
+            or existing collection name, choose <strong>Illustrative</strong> or
+            <strong>Counterexample</strong> and optionally add a note. Open the
+            bookmark beside <strong>Analyse</strong> to review a collection.
+            Click a source name to return to the transcript.
+          </p>
+          <p>
+            Quotations keep their saved wording. If the source changes, review
+            the new wording with the pencil before exporting. You can adopt the
+            replacement or remove the quotation. If you delete an entire
+            passage, select a new passage to replace it. Removing a document
+            also removes its quotations.
+          </p>
+          <p>
+            <strong>Preview export</strong> shows every row. Only the quotation
+            and role are included by default. Check optional fields and the
+            wording itself for identifiers. Locations use paragraph numbers and
+            one-based UTF-16 positions. Codes and annotations include
+            overlapping links. The Memos column includes titles of memos that
+            quote an overlapping passage. Context includes the surrounding
+            paragraphs. DOCX groups details beside each quotation, XLSX keeps
+            separate columns and PDF uses the system print dialog.
+          </p>
+        </section>
+        <section id="reports-and-archives">
+          <h2>Reports and archives</h2>
+          <p>
+            Open <strong>Project → Reports &amp; archive</strong>. Choose
+            Codebook, Coded passages, Documents, Memos, Attributes or Activity.
+            Filter rows by a text fragment, select the fields and check the
+            first five results. Filters search all columns. Review the complete
+            output before sharing. Ote offers CSV, XLSX, DOCX, PDF through the
+            system print dialog, TXT and Markdown. Rich memo formatting is
+            flattened in reports. Activity records dates and broad actions from
+            this version onwards, including undo and redo.
+          </p>
+          <p>
+            Passages use one row per coding. Positions count UTF-16 units from
+            zero, excluding the end. Context adds up to 80 units on each side.
+            Quotation collections have their own manuscript preview with
+            paragraph context.
+          </p>
+          <p>
+            For a separate codebook, choose <strong>Codebook → QDC</strong>. The
+            full hierarchy, definitions, palette colours and sets travel
+            together. Criteria, examples and shortcuts stay in Ote. To bring
+            codes into an open project, expand
+            <strong>Import a QDC codebook</strong>, choose a file under 8 MiB,
+            review names and warnings and click <strong>Add</strong>. Duplicate
+            names get numeric suffixes. Use Undo to reverse the import.
+          </p>
+          <p>
+            <strong>Full archive · ZIP</strong> includes the entire current
+            project regardless of filters or field selection. Read manifest.json
+            first. Use project.json for full memo structure, quotations, links
+            and queries. The CSV files are reading copies. Document and memo IDs
+            match the JSON. Code indexes are local to the snapshot. Original
+            input files and previous revisions are excluded. For a working copy
+            use <strong>Project → Save as</strong>.
+          </p>
+        </section>
+        <section id="privacy-and-troubleshooting">
+          <h2>Privacy and troubleshooting</h2>
+          <p>
+            Use fictional data during the preview. Projects and backups are
+            unencrypted. Recent paths and backup references are stored in
+            recovery.sqlite in Ote’s local application data folder. Removing a
+            name from a transcript can leave it in earlier revisions, backups,
+            quotations, memos or exports. Review these separately. Keep project
+            files outside Git and cloud folders. See
+            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/SECURITY.md"
+              >security and privacy</a
+            >.
+          </p>
+          <ul>
+            <li>
+              <strong>Project changed elsewhere.</strong> Use Save as with a new
+              filename to keep your version. Reopen the other file separately to
+              compare. Ote does not merge concurrent changes.
+            </li>
+            <li>
+              <strong>Backup failed.</strong> Check free space and write
+              permissions, choose a local folder and try Back up now. A saved
+              working project can still lack a backup.
+            </li>
+            <li>
+              <strong>Cannot finish editing.</strong> Review any affected
+              passages in the transcript header. Confirm the changes or keep
+              editing. Cancel discards the draft.
+            </li>
+            <li>
+              <strong>Missing text.</strong> Check file encoding, selectable PDF
+              text and the import preview. The current reader limits files and
+              declared expanded archive contents to 64 MiB with at most 10,000
+              entries. Split large inputs. OCR and RTF are unavailable.
+            </li>
+            <li>
+              <strong>Missing exchange data.</strong> Check the import report,
+              the original application’s export settings and the passage end
+              convention. Keep the originals. Direct import of native NVivo,
+              ATLAS.ti and MAXQDA files is unverified.
+            </li>
+            <li>
+              <strong>Excel export fails.</strong> A cell can hold up to 32,767
+              characters. Reduce context or choose a text report.
+            </li>
+          </ul>
+        </section>
+        <section id="development">
+          <h2>Development</h2>
+          <p>
+            With Node 22, Rust and Tauri 2 platform prerequisites installed, run
+            <code>npm ci</code> then <code>npm run tauri dev</code>. For a macOS
+            application run <code>npm run tauri build -- --bundles app</code>.
+          </p>
+          <p>
+            Run <code>npm test</code> and
+            <code>cargo test --manifest-path src-tauri/Cargo.toml</code>. Run
+            <code>npm run build</code> then
+            <code>node tests/workflow.mjs</code>,
+            <code>node tests/library.mjs</code>,
+            <code>node tests/compare.mjs</code>,
+            <code>node tests/analysis.mjs</code>,
+            <code>node tests/quotations.mjs</code>,
+            <code>node tests/memos.mjs</code>,
+            <code>node tests/figures.mjs</code>
+            <code>node tests/qdpx.mjs</code> and
+            <code>node tests/recovery.mjs</code> for Chrome interface tests with
+            simulated native commands.
+          </p>
+          <p>
+            For schema validation, set <code>REFI_XSD</code> to the local path
+            of the
+            <a
+              href="https://github.com/openqda/refi-tools/blob/main/docs/schemas/project/v1.0/Project.xsd"
+              >Project 1.0 schema</a
+            >
+            and run <code>node tests/qdpx.mjs</code> with
+            <code>xmllint</code> installed.
+          </p>
+        </section>
+      </article>
+    </main>
+    <footer>
+      <span>Ote 0.1 · Development preview · GPL-3.0</span
+      ><a href="guide.html#privacy-and-troubleshooting"
+        >Privacy &amp; troubleshooting</a
+      >
+    </footer>
+  </body>
+</html>
