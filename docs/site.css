@@ -284,3 +284,9 @@ code {
 [hidden] {
   display: none !important;
 }
+.intro small {
+  display: block;
+  color: #615965;
+  margin-top: 16px;
+  font-size: 13px;
+}

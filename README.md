@@ -4,9 +4,9 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-Ote 0.1.0 is a development prototype. Use fictional data only. The first local build targets Apple Silicon Macs. Windows testing and signed installers are pending.
+Ote 0.1.0 is a development prototype. Use fictional data only. The [Windows x64 preview](https://github.com/thebrodi/Ote-Desktop/releases) is unsigned. Apple Silicon users can build from source. See the [installation trial and real-data readiness checklist](PILOT.md).
 
-[Website](docs/index.html) · [User guide](docs/guide.html) · [Security and privacy](SECURITY.md)
+[Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
 
 ## Try the prototype
 

@@ -49,18 +49,43 @@
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            This free, open-source preview targets Apple Silicon Macs. Windows
-            testing and signed installers are pending. Use fictional material
-            only.
+            <strong>Use fictional data only.</strong> The preview saves projects
+            and backups without encryption.
           </p>
+          <h3>Windows x64</h3>
+          <p>
+            Check Settings → System → About for an x64 system. Use a supported
+            Windows version with Microsoft Edge WebView2 Runtime. Download the
+            <a href="https://github.com/thebrodi/Ote-Desktop/releases"
+              >Windows preview</a
+            >
+            and compare the MSI file’s SHA-256 with the value on the release
+            page.
+          </p>
+          <p>
+            If no MSI is listed, the preview is awaiting Windows checks. The
+            preview is unsigned. If your university manages the computer, check
+            with IT before installing. If Windows blocks the installer, leave
+            security settings on and ask IT for help. Once authorised,
+            double-click the MSI and follow the prompts. Open Ote from Start.
+          </p>
+          <p>
+            Choose <strong>Try a sample comparison</strong> and save it under a
+            new name. Follow the
+            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/PILOT.md"
+              >ten-minute trial and research readiness checklist</a
+            >. To uninstall, use Settings → Apps → Installed apps. Projects and
+            backups remain on disk.
+          </p>
+          <h3>Build from source on Apple Silicon</h3>
           <p>
             Install Node.js 22, Rust and the
             <a href="https://v2.tauri.app/start/prerequisites/"
               >Tauri 2 prerequisites</a
             >
             for macOS. Download the
-            <a href="https://github.com/thebrodi/Ote-Desktop">source</a> and open
-            Terminal in its folder. Run <code>npm ci</code> and then
+            <a href="https://github.com/thebrodi/Ote-Desktop">source</a> and
+            open Terminal in its folder. Run <code>npm ci</code> and then
             <code>npm run tauri dev</code>. For a standalone local build, run
             <code>npm run tauri build -- --bundles app</code>. Open Ote.app
             under src-tauri/target/release/bundle/macos. Initial setup downloads
@@ -143,7 +168,8 @@
               >REFI-QDA Project 1.0</a
             >. The exchange uses Unicode code points. Automatic import uses
             exclusive end positions for the three
-            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
+            <a
+              href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
               >tested exporter versions</a
             >
             and Ote archives marked exclusive. Other imports and new exports
@@ -200,7 +226,8 @@
           <p>
             The archive limit is 64 MiB compressed and 64 MiB expanded with up
             to 10,000 files. See the
-            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
+            <a
+              href="https://github.com/thebrodi/Ote-Desktop/blob/main/QDPX-TESTS.md"
               >public MAXQDA, NVivo and ATLAS.ti sample results</a
             >
             for verified counts, alterations and remaining compatibility limits.
@@ -530,7 +557,8 @@
             name from a transcript can leave it in earlier revisions, backups,
             quotations, memos or exports. Review these separately. Keep project
             files outside Git and cloud folders. See
-            <a href="https://github.com/thebrodi/Ote-Desktop/blob/main/SECURITY.md"
+            <a
+              href="https://github.com/thebrodi/Ote-Desktop/blob/main/SECURITY.md"
               >security and privacy</a
             >.
           </p>

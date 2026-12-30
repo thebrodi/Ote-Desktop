@@ -1,0 +1,48 @@
+name: Publish tested Windows preview
+on:
+  workflow_run:
+    workflows: ["Windows preview"]
+    branches: [main]
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    # Only this manually dispatched build from the clean public snapshot is approved.
+    if: >-
+      github.repository == 'thebrodi/Ote-Desktop' &&
+      github.event.workflow_run.id == 52831744874 &&
+      github.event.workflow_run.head_sha == '4341f786fea6665bceb8133d78954c041cdfc29f' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the tested MSI with its checksum
+        run: |
+          set -euo pipefail
+          gh run download 52831744874 --name windows-x64 --dir installer
+          cd installer
+          shopt -s nullglob
+          files=( *_x64_*.msi )
+          test "${#files[@]}" = 1
+          test "$(od -An -tx1 -N8 "${files[0]}" | tr -d ' ')" = d0cf11e0a1b11ae1
+          mv -- "${files[0]}" Ote-0.1.0-windows-x64.msi
+          sha256sum Ote-0.1.0-windows-x64.msi > SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          **Windows x64 preview for fictional data only.** Projects and backups are unencrypted.
+
+          Download Ote-0.1.0-windows-x64.msi. This preview is unsigned. On a managed computer, check with IT before installing. Leave Windows protections enabled. The app uses Microsoft Edge WebView2 Runtime.
+
+          [Installation guide](https://thebrodi.github.io/Ote-Desktop/guide.html#setup) · [Ten-minute trial](https://github.com/thebrodi/Ote-Desktop/blob/main/PILOT.md) · [Windows checks](https://github.com/thebrodi/Ote-Desktop/actions/runs/52831744874)
+
+          The automated check installs, opens a responsive window, closes and uninstalls Ote. It does not cover every desktop workflow.
+
+          Compare the following SHA-256 with the value from PowerShell using `Get-FileHash .\Ote-0.1.0-windows-x64.msi`.
+
+          NOTES
+          sed 's/^/    /' SHA256SUMS.txt >> notes.md
+          gh release create v0.1.0-preview.1 --target 4341f786fea6665bceb8133d78954c041cdfc29f --prerelease --title "Ote 0.1.0 · Windows x64 preview" --notes-file notes.md Ote-0.1.0-windows-x64.msi SHA256SUMS.txt
