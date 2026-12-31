@@ -1,10 +1,10 @@
 # Ote field test and first research release
 
-## Windows preview 0.3.1
+## Windows preview 0.4.0
 
 Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
-On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the ZIP’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.3.1). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the ZIP’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
 ### Evidence to record before a study
 
@@ -13,6 +13,10 @@ Record the build, operating system, type of data, tester, date and result. Keep 
 With a disposable project, verify the unencrypted original and backups are listed after making a protected copy. Restore an encrypted backup and verify its text before trying Delete and Keep latest. Check both cancel and confirm. Test an idle lock during transcript and memo edits, check detached windows disappear, then unlock and verify the drafts. Test legacy conversion only on a duplicate. Compare the edited file, undo and restored copies with the original wording.
 
 The installer is unsigned. Keep identifiable data out until independent review, platform testing and the checks below are resolved.
+
+### Test offline coding on two computers
+
+Use a fictional project and separate working folders. On the first computer, export one interview through **Project → Share for coding**. Leave existing coding and notes unchecked. On the second computer, verify that earlier work is absent. Add a code assignment and memo, close Ote and return the saved copy. Import it on the first computer, check the exact ranges in **Compare → Coders** and confirm that a second import is refused. Repeat with existing coding included and verify that the recipient receives credit only for new work.
 
 ### Review follow-up for 0.3.1
 

@@ -148,7 +148,7 @@ export function Reports({
         {full ? (
           <div>
             {format === "zip"
-              ? "All current project data, including names, original quotations, annotations, history and memos. No original import files or undo revisions. CSV files may include protective apostrophes, including before dialogue starting with a hyphen."
+              ? "All current project data, including coder contributions, names, original quotations, annotations, history and memos. No original import files or undo revisions. CSV files may include protective apostrophes, including before dialogue starting with a hyphen."
               : "Entire code hierarchy, sets, colours and definitions. Excludes examples, criteria, shortcuts and research documents."}{" "}
             Filters are ignored.
           </div>
@@ -174,7 +174,9 @@ export function Reports({
             </div>
             <small>
               {rows.length - 1} rows · First five shown. Review identifiers and
-              quoted material before sharing. {format === "csv" && csvNotice}
+              quoted material before sharing. {format === "csv" && csvNotice}{" "}
+              {p.team &&
+                "Reports cover your work. Imported contributions stay in Compare and the project archive."}
             </small>
             <div className="backup-list">
               <table>

@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+
 import assert from "node:assert/strict";
 const version = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url)),
@@ -47,6 +48,12 @@ try {
       await page.locator("figure img").evaluate((img) => img.decode());
     }
     await open("guide.html");
+    assert.equal(
+      await page.locator("#offline-coding a").getAttribute("href"),
+      `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-coding-example.zip`,
+    );
+    await page.getByRole("searchbox").fill("Share for coding");
+    assert(await page.locator("#offline-coding").isVisible());
     for (const url of downloads)
       assert.equal(await page.locator(`#setup a[href="${url}"]`).count(), 1);
     for (const id of ids) assert.equal(await page.locator("#" + id).count(), 1);

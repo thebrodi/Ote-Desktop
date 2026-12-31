@@ -4,11 +4,24 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-**Ote 0.3.1 is a pre-release. Use fictional data only.** The Windows installer is unsigned and the Mac app has not been notarised. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.3.1) and follow the [pilot checklist](PILOT.md).
+**Ote 0.4.0 is a pre-release. Use fictional data only.** The Windows installer is unsigned and the Mac app has not been notarised. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0) and follow the [pilot checklist](PILOT.md).
 
-[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-Windows-x64.zip) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-macOS-arm64.zip)
+[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.zip) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.zip)
 
 [Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
+
+## Offline coding with colleagues
+
+Use Ote 0.4.0 on each computer. [Try the fictional coding example](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-coding-example.zip) or follow the [offline collaboration guide](https://thebrodi.github.io/Ote-Desktop/guide.html#offline-coding). You can start alone and invite colleagues at any time.
+
+1. In your existing project, choose **Project → Share for coding**. Choose all documents or just the interviews you want reviewed. Check the names, text, code names, definitions and rules for sensitive information.
+2. Leave **Include existing coding** and **Include memos and annotations** unchecked for a clean copy. Select either or both to share read-only references. Memos can quote other interviews, so they require all documents. Other coders’ returns, attributes, code examples and project history stay out of the copy.
+3. Choose whether to allow new codes. Protect the copy with a separate passphrase. Send each person a fresh copy of the exported .ote file through an approved channel and send the passphrase separately. Never edit one shared file simultaneously.
+4. Each coder opens their own copy, enters a name or initials, codes as usual and returns the saved file. The file includes their coding, notes and revision history. Names are self-reported. A unique ID is assigned at first use, so two people can have the same name. Sending a copy that already has a name reuses that identity.
+5. In the original project, choose **Project → Import coding**. Check the preview and enter your name on the first import to label existing work. Ote checks document IDs and exact transcript text. Keep the text unchanged while copies are out. After import the corresponding transcripts are read-only. Use Undo to reverse the latest import. Import each returned copy once.
+6. In **Compare → Coders**, choose two people. Only documents both received enter the comparison. Overlapping ranges form a row. **Same coding** requires matching code names and exact boundaries. **Different coding** includes differences in selection length. **Only one coder** shows one-sided assignments. Choose **Memos** for each person's notes, or click a document heading to read the source.
+
+Contributions stay separate. Only new work is attributed to the recipient. Your codebook, analysis counts, standard reports and QDPX exports cover your own work. The full project archive includes other coders’ contributions in unencrypted project.json. Protect the original project and backups before importing.
 
 ## Try the prototype
 
@@ -26,7 +39,7 @@ For a legacy or sample project choose **Project → Save encrypted copy** and gi
 
 **Save as** keeps the current protection. **Copy with new passphrase** creates a separate project with a fresh key. Older copies still need their original passphrase. **Close project** closes detached views and drops the active key. Unlocking is required after reopening. Encrypted projects lock after five minutes of inactivity by default. Change Auto-lock in Project for this run, or choose Lock now. Enter the project passphrase to return. Ote keeps unsaved drafts in memory and hides detached comparisons. Quitting while locked discards drafts and skips the final backup. Lock the device when you step away.
 
-Ote 0.3 opens encrypted 0.2 projects. The first saved change upgrades the file to format 3, which older builds cannot open. Use Save as before editing to keep the 0.2 original. New encrypted files, backups and restored copies receive separate authenticated file IDs. If Ote reports an older revision or a changed identity, stop and check the file against your independent backups.
+Ote 0.4 opens encrypted 0.2 projects. The first saved change upgrades the file to format 3, which older builds cannot open. Use Save as before editing to keep the 0.2 original. New encrypted files, backups and restored copies receive separate authenticated file IDs. If Ote reports an older revision or a changed identity, stop and check the file against your independent backups.
 
 The project contents, preceding revision and new backups of encrypted projects are encrypted. File names, local paths, timestamps, file sizes, the backup catalog, exports, archives and printouts remain outside this protection. Use neutral file names. See [the security notes](SECURITY.md) for the format and limits.
 
@@ -157,7 +170,7 @@ Use fictional data during the preview. Projects without a passphrase and their b
 
 ## Development
 
-Check the version in `package.json` before building. The tests below use the 0.3.1 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+Check the version in `package.json` before building. The tests below use the 0.4.0 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
 
 Run `npm test` and `cargo test --locked --manifest-path src-tauri/Cargo.toml`. With Chrome installed, run `npm run build` then `npm run test:browser` for interface tests with simulated native commands. GitHub Actions runs these checks and packages both platforms on push. The separate vendor suite requires the external projects described in [QDPX tests](QDPX-TESTS.md).
 

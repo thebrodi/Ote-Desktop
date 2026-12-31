@@ -27,6 +27,8 @@ export type Doc = {
   marks: Mark[];
 };
 export type Project = {
+  assignment?: import("./collaboration").Assignment;
+  team?: import("./collaboration").Team;
   history?: { date: string; event: string }[];
   memos?: Memo[];
   queries?: import("./queries").Query[];

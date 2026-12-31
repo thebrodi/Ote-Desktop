@@ -31,6 +31,7 @@ import {
   type Edit,
 } from "./comparison";
 import "./compare.css";
+import { Coders } from "./CodingTeam";
 
 type Data = {
   p: Project;
@@ -445,13 +446,21 @@ function send(label: string, message: Response | Request) {
 }
 type Link = { label: string; id: number; ready: boolean };
 export function Compare({
+  byCoder,
+  showCoders,
+  reveal,
   p,
   save,
   source,
   memo,
   bookmark,
   blocked,
-}: { blocked: boolean } & Data) {
+}: {
+  byCoder: boolean;
+  showCoders: (show: boolean) => void;
+  reveal: (h: import("./memos").Passage) => void;
+  blocked: boolean;
+} & Data) {
   const [align, group] = useState<Align>("Independent");
   const [docs, configure] = useState(false);
   const [error, fail] = useState("");
@@ -620,9 +629,29 @@ export function Compare({
       controls={controls(c, k)}
     />
   ));
+  const selector = p.team && (
+    <select
+      aria-label="Compare by"
+      value={byCoder ? "Coders" : "Codes"}
+      onChange={(e) => showCoders(e.target.value === "Coders")}
+    >
+      <option>Codes</option>
+      <option>Coders</option>
+    </select>
+  );
+  if (byCoder && p.team)
+    return (
+      <Coders
+        key={p.team.returns.length}
+        p={p}
+        selector={selector}
+        source={reveal}
+      />
+    );
   return (
     <section className="comparison">
       <div className="compare-bar">
+        {selector}
         <small>Align</small>
         <select
           aria-label="Align by"

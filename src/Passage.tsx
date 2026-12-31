@@ -202,16 +202,22 @@ export function Menu({
         >
           <Search />
         </button>
-        <button onClick={() => dialog("New code")}>
-          <Plus />
-          New code
-        </button>
-        <button
-          onClick={() => dialog("New code", d.text.slice(sel.start, sel.end))}
-        >
-          <Quote />
-          In vivo
-        </button>
+        {p.assignment?.allowNew !== false && (
+          <>
+            <button onClick={() => dialog("New code")}>
+              <Plus />
+              New code
+            </button>
+            <button
+              onClick={() =>
+                dialog("New code", d.text.slice(sel.start, sel.end))
+              }
+            >
+              <Quote />
+              In vivo
+            </button>
+          </>
+        )}
         <button onClick={memo}>
           <NotebookPen />
           Memo

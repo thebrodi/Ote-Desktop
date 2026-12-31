@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { identify } from "./documents";
 import { empty, type Project } from "./model";
 import { paintCaret } from "./transcriptKeys";
+import { guardCoding } from "./collaboration";
 import { activity } from "./activity";
 
 // One owner for the active snapshot, save queue guard and undo/redo stacks.
@@ -77,7 +78,13 @@ export function useProject(
     protect(secured);
     set(project);
     index(0);
-    past.current = previous ? [identify(previous)] : [];
+    past.current =
+      previous &&
+      (!project.assignment ||
+        (project.assignment.coder?.id &&
+          previous.assignment?.coder?.id === project.assignment.coder.id))
+        ? [identify(previous)]
+        : [];
     future.current = [];
     restoring.current = null;
     reset();
@@ -87,6 +94,8 @@ export function useProject(
       throw Error("A save is already in progress. Try again.");
     saving.current = true;
     try {
+      guardCoding(p, next);
+      const joining = !!next.assignment?.coder && !p.assignment?.coder;
       const event = activity(p, next, dir);
       next = {
         ...next,
@@ -101,7 +110,10 @@ export function useProject(
       });
       if (typeof warning === "string" && warning)
         fail("Project saved. " + warning);
-      if (dir === -1) {
+      if (joining) {
+        past.current = [];
+        future.current = [];
+      } else if (dir === -1) {
         past.current.pop();
         future.current.push(p);
       } else {

@@ -1,3 +1,13 @@
+import { ShareCoding, CoderDialog } from "./CodingTeam";
+import {
+  inheritedKeys,
+  markKey,
+  checkTeam,
+  previewReturn,
+  protectedSource,
+  type Contribution,
+} from "./collaboration";
+import { Users, UserPlus } from "lucide-react";
 import { useProject } from "./useProject";
 import { moveCaret, paintCaret } from "./transcriptKeys";
 import { WindowedList } from "./WindowedList";
@@ -68,6 +78,9 @@ import { Collections, type Passage } from "./Collections";
 import { Analyse } from "./Analyse";
 const Memos = lazy(() => import("./Notebook"));
 function App() {
+  const [sharing, share] = useState(false);
+  const [returned, reviewReturn] = useState<Contribution>();
+  const [byCoder, showCoders] = useState(false);
   const [reports, showReports] = useState(false);
   const [recovery, recover] = useState<boolean | string>(false);
   const [exchange, exchangeOpen] = useState(false);
@@ -148,6 +161,28 @@ function App() {
   }
 
   const passphrase = usePassphrase();
+  async function importCoding() {
+    type Result = { locked: true } | { data: Project } | null;
+    let result = await invoke<Result>("import_coding", { password: null });
+    let reason;
+    while (result && "locked" in result) {
+      const password = await passphrase.ask("unlock", reason);
+      if (!password) return;
+      try {
+        result = await invoke<Result>("import_coding", { password });
+      } catch (e) {
+        if (!String(e).includes("Could not unlock")) throw e;
+        reason = String(e);
+      }
+    }
+    if (result) reviewReturn(previewReturn(p, result.data));
+  }
+  function closeProject() {
+    run(async () => {
+      await invoke("close_project");
+      window.location.reload();
+    });
+  }
   const idle = useIdleLock(encrypted, session);
   type Opened = {
     path: string;
@@ -222,6 +257,8 @@ function App() {
     if (mode === "copy" && path && !encrypted && r.encrypted) recover(path);
 
     const opened = identify(r.data);
+    checkTeam(opened);
+    showCoders(false);
     const duplicates = opened.docs.reduce(
       (n, doc, j) => n + r.data.docs[j].marks.length - doc.marks.length,
       0,
@@ -499,6 +536,7 @@ function App() {
         ?.scrollIntoView({ block: "center" }),
     );
   }
+  const inherited = useMemo(() => inheritedKeys(p), [p.assignment]);
   const items = useMemo(
     () =>
       filter === undefined
@@ -548,7 +586,7 @@ function App() {
         ?.scrollIntoView({ block: "center" }),
     );
   };
-  const upload = (
+  const upload = p.assignment ? null : (
     <button className="primary" onClick={() => preview(Promise.resolve([]))}>
       <FileUp />
       Import
@@ -566,6 +604,7 @@ function App() {
         if (
           path &&
           !editing &&
+          !p.assignment &&
           !adjust &&
           !busy &&
           !mode &&
@@ -600,6 +639,24 @@ function App() {
             </div>
           </div>
         </SheetDialog>
+      )}
+      {sharing && (
+        <ShareCoding p={p} close={() => share(false)} ask={passphrase.ask} />
+      )}
+      {(returned || (p.assignment && !p.assignment.coder)) && (
+        <CoderDialog
+          p={p}
+          returned={returned}
+          encrypted={encrypted}
+          save={saveDocuments}
+          close={returned ? () => reviewReturn(undefined) : closeProject}
+          imported={() => {
+            reviewReturn(undefined);
+            visit(true);
+            showCoders(true);
+            switchView("compare");
+          }}
+        />
       )}
       {idle.screen}
       {passphrase.dialog}
@@ -709,7 +766,10 @@ function App() {
             {view === "code" && (
               <div className="panel-buttons">{panels.buttons}</div>
             )}
-            <strong title={path}>{name}</strong>
+            <strong title={path}>
+              {name}
+              {p.assignment?.coder && " · " + p.assignment.coder.name}
+            </strong>
             {encrypted ? (
               <button title="Lock encrypted project" onClick={idle.lockNow}>
                 <LockKeyhole aria-label="Encrypted project" />
@@ -766,20 +826,25 @@ function App() {
                 <LockKeyhole />
                 {encrypted ? "Copy with new passphrase" : "Save encrypted copy"}
               </button>
+              {!p.assignment && p.docs.length > 0 && (
+                <>
+                  <button onClick={() => share(true)}>
+                    <Users />
+                    Share for coding
+                  </button>
+                  <button onClick={() => run(importCoding)}>
+                    <UserPlus />
+                    Import coding
+                  </button>
+                </>
+              )}
               {idle.menu}
               {startButtons}
               <button onClick={() => showReports(true)}>
                 <FileText />
                 Reports & archive
               </button>
-              <button
-                onClick={() =>
-                  run(async () => {
-                    await invoke("close_project");
-                    window.location.reload();
-                  })
-                }
-              >
+              <button onClick={closeProject}>
                 <X />
                 Close project
               </button>
@@ -824,10 +889,16 @@ function App() {
           {visited && (
             <div key={session} hidden={view !== "compare"}>
               <Compare
+                byCoder={byCoder}
+                showCoders={showCoders}
+                reveal={reveal}
                 p={p}
                 memo={writeMemo}
                 bookmark={collect}
                 blocked={
+                  sharing ||
+                  !!returned ||
+                  !!(p.assignment && !p.assignment.coder) ||
                   exchange ||
                   !!notebook ||
                   !!collection ||
@@ -941,7 +1012,12 @@ function App() {
                         <button
                           role="switch"
                           aria-checked={editing}
-                          disabled={!!review}
+                          title={
+                            protectedSource(p, d)
+                              ? "Shared transcripts are read-only to keep coding aligned"
+                              : undefined
+                          }
+                          disabled={!!review || protectedSource(p, d)}
                           onClick={() => finish()}
                         >
                           Edit text
@@ -1197,38 +1273,44 @@ function App() {
                       <em>{doc.text.slice(m.start, m.end)}</em>
                       <small>{doc.name}</small>
                     </button>
-                    {"memo" in m && (
-                      <button
-                        title="Edit annotation"
-                        onClick={() => {
-                          annotate(m);
-                          dialog("Edit annotation", m.memo);
-                        }}
-                      >
-                        <Pencil />
-                      </button>
+                    {inherited.has(markKey(doc.id!, m)) ? (
+                      <small>Shared</small>
+                    ) : (
+                      <>
+                        {"memo" in m && (
+                          <button
+                            title="Edit annotation"
+                            onClick={() => {
+                              annotate(m);
+                              dialog("Edit annotation", m.memo);
+                            }}
+                          >
+                            <Pencil />
+                          </button>
+                        )}
+                        {"code" in m && (
+                          <button
+                            title="Adjust boundaries"
+                            onClick={() => beginAdjust(j, m)}
+                          >
+                            <TextSelect />
+                          </button>
+                        )}
+                        <button
+                          title={
+                            "code" in m
+                              ? "Remove code from passage"
+                              : "Remove annotation"
+                          }
+                          onClick={() => {
+                            ask({ doc, m });
+                            removal.current?.showModal();
+                          }}
+                        >
+                          <X />
+                        </button>
+                      </>
                     )}
-                    {"code" in m && (
-                      <button
-                        title="Adjust boundaries"
-                        onClick={() => beginAdjust(j, m)}
-                      >
-                        <TextSelect />
-                      </button>
-                    )}
-                    <button
-                      title={
-                        "code" in m
-                          ? "Remove code from passage"
-                          : "Remove annotation"
-                      }
-                      onClick={() => {
-                        ask({ doc, m });
-                        removal.current?.showModal();
-                      }}
-                    >
-                      <X />
-                    </button>
                   </div>
                 )}
               </WindowedList>

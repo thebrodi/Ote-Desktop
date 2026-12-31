@@ -7,7 +7,7 @@
       name="description"
       content="Ote is a free, open-source desktop application for coding interviews, comparing passages and writing research memos offline."
     />
-    <title>User guide · Ote 0.3.1</title>
+    <title>User guide · Ote 0.4.0</title>
     <link rel="icon" href="assets/ote.svg" />
     <link rel="stylesheet" href="site.css" />
     <script defer src="site.js"></script>
@@ -36,6 +36,7 @@
         ><a href="#documents-and-imports">Documents and imports</a
         ><a href="#coding-workspace">Coding workspace</a
         ><a href="#code-management">Code management</a
+        ><a href="#offline-coding">Offline collaboration</a
         ><a href="#compare">Compare</a><a href="#analyse">Analyse</a
         ><a href="#publication-figures">Publication figures</a
         ><a href="#memos-and-annotations">Memos and annotations</a
@@ -45,21 +46,21 @@
         ><a href="#development">Development</a>
       </aside>
       <article>
-        <h1>Ote 0.3.1 user guide</h1>
+        <h1>Ote 0.4.0 user guide</h1>
         <p hidden id="empty">No sections found. Try “codes” or “backup”.</p>
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            <strong>Use fictional data only.</strong> Ote 0.3.1 is a public
+            <strong>Use fictional data only.</strong> Ote 0.4.0 is a public
             pre-release. Before extracting either ZIP, compare its SHA-256 with
             the checksums on the
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.3.1"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0"
               >GitHub release page</a
             >. If they differ, stop.
           </p>
           <p>
-            In 0.3.1 you can
+            In 0.4.0 you can <a href="#offline-coding">share a coding copy</a>,
             <a href="#passphrases">encrypt and lock a project</a> and
             <a href="#saving-and-recovery">review older backups</a>. If you need
             to keep an encrypted 0.2 file compatible with that version, choose
@@ -71,7 +72,7 @@
             Check Settings → System → About for an x64 system. Use a supported
             Windows version with Microsoft Edge WebView2 Runtime.
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-Windows-x64.zip"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.zip"
               >Download Ote for Windows x64</a
             >, extract the ZIP and read START-HERE.txt.
           </p>
@@ -92,7 +93,7 @@
           <h3>Apple Silicon Macs</h3>
           <p>
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-macOS-arm64.zip"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.zip"
               >Download Ote for Apple Silicon</a
             >
             and unzip it. The app uses an ad hoc signature and has not been
@@ -173,7 +174,7 @@
             device when you step away.
           </p>
           <p>
-            Ote 0.3 opens encrypted 0.2 projects. The first saved change
+            Ote 0.4 opens encrypted 0.2 projects. The first saved change
             upgrades the file to format 3, which older builds cannot open. Use
             Save as before editing to keep the 0.2 original. New encrypted
             files, backups and restored copies receive separate authenticated
@@ -388,6 +389,98 @@
           <p>
             Older projects open with default colours. Use the current build for
             further edits, since older builds can discard new codebook fields.
+          </p>
+        </section>
+        <section id="offline-coding">
+          <h2>Offline collaboration</h2>
+          <p>
+            Start alone and invite colleagues at any time. Everyone works in a
+            separate .ote file using Ote 0.4.0. No account or server is needed.
+            Avoid editing a single file together.
+          </p>
+          <h3>Try it with Anna and Joel</h3>
+          <p>
+            <a
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-coding-example.zip"
+              >Download the fictional coding example (ZIP)</a
+            >. Extract the folder and open
+            <strong>4 - Ready to compare.ote</strong>. In
+            <strong>Compare</strong>, switch <strong>Codes</strong> to
+            <strong>Coders</strong>. Choose Anna on the left and Joel on the
+            right. Of the four passages, one matches exactly, two differ and one
+            was coded by Anna alone. These practice files are unencrypted.
+          </p>
+          <h3>Share a copy</h3>
+          <p>
+            In the original project choose
+            <strong>Project → Share for coding</strong>. Expand
+            <strong>Documents</strong> to choose interviews. Check the names,
+            text, code names, hierarchy, definitions and coding rules before
+            sharing. They travel with the copy. Attributes, code examples,
+            history and other coders’ returns stay out.
+          </p>
+          <ul>
+            <li>
+              <strong>Include existing coding</strong> shows your passages as
+              read-only references. Leave this and the notes option off for
+              independent coding.
+            </li>
+            <li>
+              <strong>Include memos and annotations</strong> shares your notes
+              separately. Select all documents to enable this option because
+              notes can quote other interviews.
+            </li>
+            <li>
+              <strong>Allow new codes</strong> lets a colleague add to the
+              supplied codebook in their copy.
+            </li>
+            <li>
+              <strong>Protect with passphrase</strong> encrypts the copy with a
+              new passphrase. Send it separately from the file.
+            </li>
+          </ul>
+          <p>
+            Choose <strong>Export copy</strong>. Give each person a fresh copy.
+            You can change these choices each time. Keep the original text
+            unchanged while people work.
+          </p>
+          <h3>Code and return your work</h3>
+          <p>
+            Open your copy, enter a name or initials and choose
+            <strong>Start coding</strong>. The name labels your work. Ote
+            assigns a separate ID even if two people use the same name. The name
+            does not verify identity. Close Ote and return your saved .ote file,
+            which includes your notes and revision history.
+          </p>
+          <h3>Import and compare</h3>
+          <p>
+            Open the original project and choose
+            <strong>Project → Import coding</strong>. Select the returned file
+            and check the preview. The first import asks for your name to label
+            existing work. The original project’s encryption setting applies to
+            imports and backups. If needed, make an encrypted copy before
+            importing.
+          </p>
+          <p>
+            Ote checks document IDs and text. If a transcript changed, use the
+            matching original. Imported transcripts become read-only to keep
+            selections aligned. Each return can be imported once. Use Undo to
+            reverse the latest import.
+          </p>
+          <p>
+            In <strong>Compare → Coders</strong>, select two people. Only
+            documents both received appear. Overlapping passages form a row.
+            <strong>Same coding</strong> means identical code names and
+            selection boundaries. <strong>Different coding</strong> includes
+            differences in length. <strong>Only one coder</strong> shows
+            one-sided assignments. Choose <strong>Memos</strong> to read notes.
+            Click an interview heading to see the source.
+          </p>
+          <p>
+            Only new work is attributed to the recipient. Your codebook,
+            analysis counts, standard reports and QDPX exports cover your own
+            work. The full archive includes coder contributions in unencrypted
+            project.json.
           </p>
         </section>
         <section id="compare">
@@ -681,7 +774,7 @@
           <h2>Development</h2>
           <p>
             Check the version in <code>package.json</code> before building. The
-            0.3.1 tests require the matching source snapshot. With Node 22, Rust
+            0.4.0 tests require the matching source snapshot. With Node 22, Rust
             and Tauri 2 platform prerequisites installed, run
             <code>npm ci</code> then <code>npm run tauri dev</code>. For a macOS
             application run <code>npm run tauri build -- --bundles app</code>.
@@ -707,7 +800,7 @@
       </article>
     </main>
     <footer>
-      <span>Ote 0.3.1 · Development preview · GPL-3.0</span
+      <span>Ote 0.4.0 · Pre-release · GPL-3.0</span
       ><a href="guide.html#privacy-and-troubleshooting"
         >Privacy &amp; troubleshooting</a
       >

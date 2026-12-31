@@ -1,3 +1,4 @@
+import { memoText } from "./qdpx";
 import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Node, type JSONContent } from "@tiptap/core";
@@ -115,6 +116,7 @@ export default function Memos(props: Props) {
       ? blank()
       : (list.find((m) => m.id === props.initial) ?? list[0] ?? blank()),
   );
+  const shared = p.assignment?.memoIds.includes(selected.id);
   const [query, search] = useState("");
   const [folder, filter] = useState("");
   const [insert, attach] = useState(passage);
@@ -277,7 +279,7 @@ export default function Memos(props: Props) {
               <small>Research memo</small>
             )}
             <div className="space" />
-            {list.some((m) => m.id === selected.id) && (
+            {!shared && list.some((m) => m.id === selected.id) && (
               <button
                 title="Delete memo"
                 onClick={() => {
@@ -292,47 +294,54 @@ export default function Memos(props: Props) {
               <X />
             </button>
           </div>
-          <Composer
-            key={selected.id}
-            p={p}
-            memo={selected}
-            passage={insert}
-            change={() => (dirty.current = true)}
-            register={(fn) => (submit.current = fn)}
-            navigate={(n) => {
-              if (n.type === "evidence") {
-                const e = evidence(p, n);
-                if (!e.current) {
-                  fail("This passage is no longer available.");
+          {shared ? (
+            <div className="shared-note">
+              <h3>{selected.title}</h3>
+              {memoText(p, selected.body)}
+            </div>
+          ) : (
+            <Composer
+              key={selected.id}
+              p={p}
+              memo={selected}
+              passage={insert}
+              change={() => (dirty.current = true)}
+              register={(fn) => (submit.current = fn)}
+              navigate={(n) => {
+                if (n.type === "evidence") {
+                  const e = evidence(p, n);
+                  if (!e.current) {
+                    fail("This passage is no longer available.");
+                    return;
+                  }
+                  go(() => {
+                    close();
+                    source({ j: e.j, start: e.start, end: e.end });
+                  });
+                  return;
+                }
+                const ref = n.attrs as Ref;
+                if (!label(p, ref)) {
+                  fail("This reference is no longer available.");
                   return;
                 }
                 go(() => {
+                  if (ref.kind === "memo") {
+                    choose(list.find((m) => m.id === ref.target)!);
+                    return;
+                  }
                   close();
-                  source({ j: e.j, start: e.start, end: e.end });
+                  if (ref.kind === "code") code(p.codes.indexOf(ref.target));
+                  else
+                    source({
+                      j: p.docs.findIndex((d) => d.id === ref.target),
+                      start: 0,
+                      end: 0,
+                    });
                 });
-                return;
-              }
-              const ref = n.attrs as Ref;
-              if (!label(p, ref)) {
-                fail("This reference is no longer available.");
-                return;
-              }
-              go(() => {
-                if (ref.kind === "memo") {
-                  choose(list.find((m) => m.id === ref.target)!);
-                  return;
-                }
-                close();
-                if (ref.kind === "code") code(p.codes.indexOf(ref.target));
-                else
-                  source({
-                    j: p.docs.findIndex((d) => d.id === ref.target),
-                    start: 0,
-                    end: 0,
-                  });
-              });
-            }}
-          />
+              }}
+            />
+          )}
           {error && <div role="alert">{error}</div>}
           <div className="memo-line">
             {remove ? (
@@ -361,11 +370,15 @@ export default function Memos(props: Props) {
               </>
             ) : (
               <>
-                <small>Type @ to reference a source</small>
+                <small>
+                  {shared
+                    ? "Shared memo · Read-only"
+                    : "Type @ to reference a source"}
+                </small>
                 <div className="space" />
               </>
             )}
-            {!remove && (
+            {!remove && !shared && (
               <button
                 className="primary"
                 disabled={busy}

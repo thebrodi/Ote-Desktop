@@ -11,6 +11,14 @@ export function activity(before: Project, after: Project, dir = 0): string {
         names.slice(0, 3).join(", ") +
         (names.length > 3 ? " +" + (names.length - 3) : "")
       : "");
+  if ((before.team?.returns.length ?? 0) !== (after.team?.returns.length ?? 0))
+    return summary("Coding import", [
+      ((after.team?.returns.length ?? 0) > (before.team?.returns.length ?? 0)
+        ? after.team
+        : before.team)!.returns.at(-1)!.coder.name,
+    ]);
+  if (after.assignment?.coder && !before.assignment?.coder)
+    return summary("Started coding", [after.assignment.coder.name]);
   if (before.docs.length !== after.docs.length) {
     const added = after.docs.length > before.docs.length;
     const [larger, smaller] = added ? [after, before] : [before, after];

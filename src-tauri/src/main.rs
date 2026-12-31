@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod coding;
 mod safety;
 mod vault;
 use rfd::AsyncFileDialog;
@@ -323,6 +324,23 @@ fn valid_memo_node(n: &Value) -> bool {
         _ => false,
     }
 }
+fn valid_memos(raw: &Value) -> bool {
+    let mut ids = std::collections::HashSet::new();
+    raw.as_array().is_some_and(|memos| {
+        memos.iter().all(|m| {
+            m["id"]
+                .as_str()
+                .is_some_and(|id| !id.is_empty() && ids.insert(id))
+                && ["title", "tags", "folder"]
+                    .iter()
+                    .all(|key| m[*key].is_string())
+                && m["project"].is_boolean()
+                && m["body"]["type"] == "doc"
+                && valid_memo_node(&m["body"])
+        })
+    })
+}
+
 fn valid(value: &Value) -> bool {
     if value.get("history").is_some_and(|h| {
         !h.as_array().is_some_and(|rows| {
@@ -333,23 +351,8 @@ fn valid(value: &Value) -> bool {
         return false;
     }
 
-    if let Some(raw) = value.get("memos") {
-        let mut ids = std::collections::HashSet::new();
-        if !raw.as_array().is_some_and(|memos| {
-            memos.iter().all(|m| {
-                m["id"]
-                    .as_str()
-                    .is_some_and(|id| !id.is_empty() && ids.insert(id))
-                    && ["title", "tags", "folder"]
-                        .iter()
-                        .all(|key| m[*key].is_string())
-                    && m["project"].is_boolean()
-                    && m["body"]["type"] == "doc"
-                    && valid_memo_node(&m["body"])
-            })
-        }) {
-            return false;
-        }
+    if value.get("memos").is_some_and(|raw| !valid_memos(raw)) || !coding::valid_metadata(value) {
+        return false;
     }
 
     let (Some(docs), Some(codes)) = (value["docs"].as_array(), value["codes"].as_array()) else {
@@ -975,6 +978,7 @@ fn main() {
     builder
         .manage(CloseGuard::default())
         .manage(Session::default())
+        .manage(coding::Pending::default())
         .manage(Bridges::default())
         .on_window_event(|win, event| {
             if win.label() == "main" {
@@ -1002,6 +1006,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             project,
+            coding::share_coding,
+            coding::import_coding,
             unlock,
             close_project,
             lock_project,

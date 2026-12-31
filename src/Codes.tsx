@@ -100,7 +100,11 @@ export function Codes({ p, filter, apply, save, create }: Props) {
         <button title="Open codebook" onClick={() => manage("table")}>
           <BookOpen />
         </button>
-        <button title="Create code" onClick={create}>
+        <button
+          title="Create code"
+          disabled={p.assignment?.allowNew === false}
+          onClick={create}
+        >
           <Plus />
         </button>
       </h3>
@@ -325,6 +329,7 @@ function Editor({
   close: () => void;
 }) {
   const original = p.codes[id];
+  const supplied = !!p.assignment && id < p.assignment.originalCodes.length;
   const [action, choose] = useState<Action>("Edit");
   const [info, set] = useState(details(p, id));
   const [sets, editSets] = useState(info.sets?.join("\n") ?? "");
@@ -377,7 +382,12 @@ function Editor({
             key={a}
             type="button"
             className={action === a ? "active" : ""}
-            disabled={saving}
+            disabled={
+              saving ||
+              (supplied &&
+                a !== "Edit" &&
+                !(p.assignment?.allowNew && a === "Duplicate"))
+            }
             onClick={() => {
               if (a === action) return;
               choose(a);
@@ -400,6 +410,7 @@ function Editor({
           Code name
           <input
             required
+            readOnly={supplied && action === "Edit"}
             value={name}
             onChange={(e) => rename(e.target.value)}
           />

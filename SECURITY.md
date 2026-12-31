@@ -1,6 +1,10 @@
 # Ote security and privacy
 
-Ote 0.3.1 is a public pre-release. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+Ote 0.4.0 is a public pre-release. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+
+## Offline coding in Ote 0.4.0
+
+Treat each exported .ote file as a separate disclosure. Project encryption stays local to each file. A copy uses a new passphrase by default, and disabling protection makes it readable to anyone with the file. The receiving project’s encryption setting governs imported data. Coder names and IDs label contributions without verifying identity. Share only with trusted recipients. Read-only controls preserve alignment during normal use and do not enforce permissions outside Ote.
 
 ## Local data
 
@@ -9,7 +13,7 @@ Ote 0.3.1 is a public pre-release. Use fictional material only. Use a separate l
 - Plain projects, their backups, printouts and exports are unencrypted. Anyone with access to those outputs can read them. Follow your organisation’s rules for device encryption, access, storage, sharing and deletion. Check exported content and print headers. Avoid sharing archives for a request that only needs a quotation.
 - The desktop app uses local file dialogs and local processing. A folder selected for backup can still be synchronised by the operating system or another program. The documentation website is a separate static site and has no research upload form.
 
-## Protected project format in 0.3
+## Protected project format in 0.4
 
 A format 3 SQLite file stores authenticated ciphertext for the current and previous project snapshots. The same protection applies to new automatic and manual backups. The SQLite schema, revision number and size remain visible. Project paths, dates and backup locations are recorded in the unencrypted local recovery catalog. Avoid real identifiers in file names and paths.
 

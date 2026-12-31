@@ -1,0 +1,104 @@
+#project-menu {
+  max-height: calc(100vh - 68px);
+  overflow: auto;
+}
+dialog.library:has(.team-sheet) {
+  width: min(490px, 92vw);
+}
+.team-sheet {
+  overflow-wrap: anywhere;
+}
+dialog.library .team-sheet label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.team-sheet label input:not([type="checkbox"]) {
+  min-width: 0;
+  flex: 1;
+}
+.team-docs {
+  max-height: 21vh;
+  overflow: auto;
+  background: var(--panel);
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+.team-sheet .team-error[role="alert"] {
+  position: static;
+  color: #92254a;
+  background: var(--panel);
+  padding: 8px;
+}
+.team-compare {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.team-grid > div {
+  padding: 10px 20px;
+  overflow-wrap: anywhere;
+}
+.team-grid > div + div {
+  border-left: 1px solid var(--line);
+}
+.team-head {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.team-head > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.team-head select {
+  width: auto;
+  max-width: 100%;
+  margin-right: 12px;
+}
+.team-body {
+  flex: 1;
+  overflow: auto;
+}
+.team-body p {
+  white-space: pre-wrap;
+  margin: 5px 0 12px;
+  font:
+    16px/1.5 "Source Serif 4 Variable",
+    serif;
+}
+.team-row {
+  border-bottom: 1px solid var(--line);
+  padding-top: 6px;
+}
+.team-source {
+  padding: 6px 20px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.team-source small {
+  font-weight: 400;
+  margin-left: 10px;
+}
+.team-grid strong {
+  color: var(--accent);
+}
+.team-empty {
+  text-align: center;
+  padding: 50px;
+  color: var(--muted);
+}
+.shared-note {
+  flex: 1;
+  overflow: auto;
+  white-space: pre-wrap;
+  padding: 18px;
+  font:
+    16px/1.6 "Source Serif 4 Variable",
+    serif;
+}
