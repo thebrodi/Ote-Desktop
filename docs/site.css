@@ -82,6 +82,9 @@ h2 {
 .intro h1 {
   font-size: clamp(47px, 6.6vw, 88px);
 }
+.intro mark {
+  white-space: nowrap;
+}
 mark {
   color: inherit;
   background: linear-gradient(
@@ -91,7 +94,13 @@ mark {
     transparent 92%
   );
 }
+.intro p a {
+  font-weight: 600;
+  text-decoration-color: #b68bb8;
+  white-space: nowrap;
+}
 .intro p {
+  text-wrap: balance;
   max-width: 620px;
   margin: 25px auto;
   font-size: clamp(16px, 2vw, 20px);
@@ -181,6 +190,14 @@ figure img {
   grid-template-columns: repeat(3, 1fr);
   gap: 5%;
   padding: 64px 0;
+}
+.more > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.more a {
+  margin-top: auto;
 }
 .more h2 {
   font-size: 30px;

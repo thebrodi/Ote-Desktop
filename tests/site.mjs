@@ -27,6 +27,20 @@ try {
       );
     };
     await open("index.html");
+    assert(
+      await page
+        .locator('.intro p a[href="guide.html#offline-coding"]')
+        .isVisible(),
+    );
+    assert.equal(
+      await page
+        .getByRole("link", { name: "Release notes" })
+        .getAttribute("href"),
+      `https://github.com/thebrodi/Ote-Desktop/releases/tag/v${version}`,
+    );
+    assert(
+      await page.getByText("Fictional data only", { exact: true }).isVisible(),
+    );
     const downloads = ["Windows-x64.msi", "macOS-arm64.dmg"].map(
       (platform) =>
         `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-${platform}`,
