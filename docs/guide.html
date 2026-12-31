@@ -7,7 +7,7 @@
       name="description"
       content="Ote is a free, open-source desktop application for coding interviews, comparing passages and writing research memos offline."
     />
-    <title>User guide · Ote 0.3.0</title>
+    <title>User guide · Ote 0.3.1</title>
     <link rel="icon" href="assets/ote.svg" />
     <link rel="stylesheet" href="site.css" />
     <script defer src="site.js"></script>
@@ -45,20 +45,20 @@
         ><a href="#development">Development</a>
       </aside>
       <article>
-        <h1>Ote 0.3.0 user guide</h1>
+        <h1>Ote 0.3.1 user guide</h1>
         <p hidden id="empty">No sections found. Try “codes” or “backup”.</p>
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            <strong>Use fictional data only.</strong> Ote 0.3.0 is a private
+            <strong>Use fictional data only.</strong> Ote 0.3.1 is a private
             preview for Windows x64 and Apple Silicon Macs. There is no public
-            0.3.0 download. The
+            0.3.1 download. The
             <a href="https://github.com/thebrodi/Ote-Desktop">public source</a>
             is version 0.1.0, which saves projects and backups without
             encryption.
           </p>
           <p>
-            In 0.3.0 you can
+            In 0.3.1 you can
             <a href="#passphrases">encrypt and lock a project</a> and
             <a href="#saving-and-recovery">review older backups</a>. If you need
             to keep an encrypted 0.2 file compatible with that version, choose
@@ -69,7 +69,7 @@
           <p>
             Check Settings → System → About for an x64 system. Use a supported
             Windows version with Microsoft Edge WebView2 Runtime. If you have
-            the 0.3.0 test package, extract the ZIP, read START-HERE.txt and
+            the 0.3.1 test package, extract the ZIP, read START-HERE.txt and
             compare the MSI file’s SHA-256 with the value supplied separately by
             the maintainer.
           </p>
@@ -89,7 +89,7 @@
           </p>
           <h3>Apple Silicon Macs</h3>
           <p>
-            If you received the 0.3.0 test build, open Ote.app on an approved
+            If you received the 0.3.1 test build, open Ote.app on an approved
             device. If macOS blocks it, leave security settings enabled and
             check with your administrator. Building the public source produces
             the older preview.
@@ -309,13 +309,16 @@
             answers before accepting the selection.
           </p>
           <p>
-            Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text
-            (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word
-            files, Ote imports the revised text and places text boxes at their
-            anchors. Check reading order in the preview and read the import
-            notes. Formatting, comments, footnotes, endnotes and embedded
-            objects are omitted. PDF reading order and line breaks depend on the
-            source. Scans require external OCR. Keep original files separately.
+            For TXT and Markdown, Ote detects UTF-16 with a byte order mark. If
+            decoding fails, retry with Windows-1252 or the matching UTF-16
+            encoding and check the preview. Ote reads UTF-8 TXT, Markdown as
+            plain text, OpenDocument text (ODT), the main text of DOCX,
+            selectable PDF, CSV and XLSX. For Word files, Ote imports the
+            revised text and places text boxes at their anchors. Check reading
+            order in the preview and read the import notes. Formatting,
+            comments, footnotes, endnotes and embedded objects are omitted. PDF
+            reading order and line breaks depend on the source. Scans require
+            external OCR. Keep original files separately.
           </p>
           <p>
             For spreadsheets, use the first row for headings. Map columns to a
@@ -338,6 +341,9 @@
         <section id="coding-workspace">
           <h2>Coding workspace</h2>
           <p>
+            To code by keyboard, tab to the transcript. Move with the arrows and
+            hold Shift to select. Press Enter to reach the menu, then Enter
+            again to find a code. Type its name and press Enter to apply it.
             Select text to open the floating menu. Search with the magnifier,
             choose a recent code, or create a code or memo.
             <strong>In vivo</strong> starts with the selected words as the code
@@ -586,8 +592,11 @@
             first five results. Filters search all columns. Review the complete
             output before sharing. Ote offers CSV, XLSX, DOCX, PDF through the
             system print dialog, TXT and Markdown. Rich memo formatting is
-            flattened in reports. Activity records dates and broad actions from
-            this version onwards, including undo and redo.
+            flattened in reports. Activity can retain document names, code names
+            and memo titles after deletion or undo. Treat this history as
+            sensitive. CSV adds a protective apostrophe to formula-like cells,
+            including dialogue beginning with a hyphen. Choose XLSX for literal
+            text.
           </p>
           <p>
             Passages use one row per coding. Positions count UTF-16 units from
@@ -666,7 +675,7 @@
           <h2>Development</h2>
           <p>
             Check the version in <code>package.json</code> before building. The
-            0.3.0 tests require the matching source snapshot. With Node 22, Rust
+            0.3.1 tests require the matching source snapshot. With Node 22, Rust
             and Tauri 2 platform prerequisites installed, run
             <code>npm ci</code> then <code>npm run tauri dev</code>. For a macOS
             application run <code>npm run tauri build -- --bundles app</code>.
@@ -675,19 +684,7 @@
             Run <code>npm test</code> and
             <code>cargo test --manifest-path src-tauri/Cargo.toml</code>. Run
             <code>npm run build</code> then
-            <code>node tests/workflow.mjs</code>,
-            <code>node tests/library.mjs</code>,
-            <code>node tests/compare.mjs</code>,
-            <code>node tests/analysis.mjs</code>,
-            <code>node tests/quotations.mjs</code>,
-            <code>node tests/memos.mjs</code>,
-            <code>node tests/figures.mjs</code>,
-            <code>node tests/large-project.mjs</code>,
-            <code>node tests/protection.mjs</code>,
-            <code>node tests/draft-safety.mjs</code>,
-            <code>node tests/encryption.mjs</code>,
-            <code>node tests/qdpx.mjs</code> and
-            <code>node tests/recovery.mjs</code> for Chrome interface tests with
+            <code>npm run test:browser</code> for Chrome interface tests with
             simulated native commands.
           </p>
           <p>
@@ -704,7 +701,7 @@
       </article>
     </main>
     <footer>
-      <span>Ote 0.3.0 · Development preview · GPL-3.0</span
+      <span>Ote 0.3.1 · Development preview · GPL-3.0</span
       ><a href="guide.html#privacy-and-troubleshooting"
         >Privacy &amp; troubleshooting</a
       >
