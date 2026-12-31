@@ -27,9 +27,10 @@ try {
       );
     };
     await open("index.html");
+    assert.equal(await page.locator(".intro p a").count(), 0);
     assert(
       await page
-        .locator('.intro p a[href="guide.html#offline-coding"]')
+        .locator('.more a[href="guide.html#offline-coding"]')
         .isVisible(),
     );
     assert.equal(

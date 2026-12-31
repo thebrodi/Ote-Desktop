@@ -94,11 +94,6 @@ mark {
     transparent 92%
   );
 }
-.intro p a {
-  font-weight: 600;
-  text-decoration-color: #b68bb8;
-  white-space: nowrap;
-}
 .intro p {
   text-wrap: balance;
   max-width: 620px;
