@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -31,7 +33,7 @@ try {
         name,
       );
       await page.screenshot({
-        path: "/tmp/ote-audit-" + name + width + ".png",
+        path: join(tmpdir(), "ote-audit-" + name + width + ".png"),
       });
     }
   }

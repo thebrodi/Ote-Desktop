@@ -1,6 +1,6 @@
 {
   "name": "ote",
-  "version": "0.1.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
+    "test:browser": "node scripts/browser.mjs",
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
+    "diff": "^10.0.1",
     "fflate": "^0.8.4",
     "lucide-react": "^0.468.0",
     "papaparse": "^5.7.2",

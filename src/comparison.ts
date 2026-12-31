@@ -1,3 +1,5 @@
+import { uniqueMarks } from "./model";
+import { paragraph } from "./analysis";
 import { groups } from "./documents";
 import type { Project, Doc, Mark, Span } from "./model";
 import { details } from "./codebook";
@@ -71,19 +73,20 @@ export function hits(p: Project, c: Column) {
     )
       return [];
     const byRange = new Map<string, Hit>();
-    for (const m of d.marks) {
+    const marks = uniqueMarks(d.marks);
+    for (const m of marks) {
       if (!("code" in m) || !matching.has(m.code)) continue;
       const key = m.start + "-" + m.end;
       if (byRange.has(key)) continue;
       const text = d.text.slice(m.start, m.end);
       if (!text.toLowerCase().includes(query)) continue;
-      const near = d.marks.filter((x) => x.start < m.end && x.end > m.start);
+      const near = marks.filter((x) => x.start < m.end && x.end > m.start);
       byRange.set(key, {
         j,
         start: m.start,
         end: m.end,
         text,
-        paragraph: d.text.slice(0, m.start).split(/\n(?:[ \t]*\n)*/).length,
+        paragraph: paragraph(d, m.start),
         codes: near.flatMap((x) =>
           "code" in x && x.start === m.start && x.end === m.end ? [x.code] : [],
         ),

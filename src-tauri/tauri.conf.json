@@ -12,6 +12,8 @@
       {
         "title": "Ote",
         "dragDropEnabled": false,
+        "browserAcceleratorKeys": false,
+        "generalAutofillEnabled": false,
         "width": 1180,
         "height": 780,
         "minWidth": 850,

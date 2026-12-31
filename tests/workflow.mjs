@@ -20,6 +20,7 @@ try {
     page.getByRole("button", { name, exact: true }).click();
   await page.goto(server.resolvedUrls.local[0]);
   await click("New project");
+  await click("Use unencrypted file");
   await page.getByRole("main").getByText("Import", { exact: true }).click();
   await page
     .locator("input[type=file]")

@@ -1,5 +1,11 @@
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+const version = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url)),
+).version;
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [375, 1280]) {
@@ -10,13 +16,29 @@ try {
     const open = async (filename) => {
       await page.goto(new URL("../docs/" + filename, import.meta.url).href);
       await page.evaluate(() => document.fonts.ready);
+      assert((await page.title()).includes(version));
+      assert(
+        (await page.locator("footer").innerText()).includes("Ote " + version),
+      );
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
         width,
       );
     };
     await open("index.html");
-    await page.screenshot({ path: "/tmp/ote-home-" + width + ".png" });
+    const downloads = ["Windows-x64", "macOS-arm64"].map(
+      (platform) =>
+        `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-${platform}.zip`,
+    );
+    assert.deepEqual(
+      await page
+        .locator(".actions a.button")
+        .evaluateAll((links) => links.map((a) => a.href)),
+      downloads,
+    );
+    await page.screenshot({
+      path: join(tmpdir(), "ote-home-" + width + ".png"),
+    });
     const ids = await page
       .locator("a[href*='#']")
       .evaluateAll((links) => links.map((a) => a.hash.slice(1)));
@@ -25,6 +47,8 @@ try {
       await page.locator("figure img").evaluate((img) => img.decode());
     }
     await open("guide.html");
+    for (const url of downloads)
+      assert.equal(await page.locator(`#setup a[href="${url}"]`).count(), 1);
     for (const id of ids) assert.equal(await page.locator("#" + id).count(), 1);
     await page.getByRole("searchbox").fill("recovery");
     assert(await page.locator("#saving-and-recovery").isVisible());

@@ -69,6 +69,30 @@ try {
     await page.locator(".preview, .issue").first().waitFor();
   };
   await click("New project");
+  await click("Use unencrypted file");
+  await upload([file("Legacy.txt", new Uint8Array([99, 97, 102, 233]))]);
+  await page.getByLabel("Encoding for Legacy.txt").selectOption("windows-1252");
+  await page.getByText("café", { exact: true }).waitFor();
+  await click("Cancel");
+  const revisions = zip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body><w:p><w:pPr><w:tabs><w:tab/></w:tabs></w:pPr>
+        <w:moveFrom><w:r><w:t>co</w:t></w:r></w:moveFrom>
+        <w:moveTo><w:r><w:t>co</w:t></w:r></w:moveTo>
+        <w:r><w:noBreakHyphen/><w:t>operate</w:t><w:tab/>
+          <w:txbxContent><w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent>
+          <w:t>after</w:t><w:footnoteReference/><w:commentReference/>
+        </w:r></w:p></w:body></w:document>`,
+  });
+  await upload([file("Revisions.docx", revisions)]);
+  assert.equal(
+    await page.locator(".preview-text").textContent(),
+    "co‑operate\tBOXafter",
+  );
+  const notes = await page.locator(".issue").innerText();
+  for (const note of [/tracked/i, /text boxes/i, /footnotes/i, /comments/i])
+    assert.match(notes, note);
+  await click("Cancel");
   await upload([
     file("One.docx", word),
     file("One.txt", "Helsinki\r\nHyvää päivää"),

@@ -1,3 +1,4 @@
+import { csvNotice } from "./reportData";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
@@ -25,15 +26,18 @@ export function Reports({
     [book, review] = useState<ReturnType<typeof decodeBook>>();
   const table = useMemo(() => report(p, name), [p, name]);
   const full = format === "zip" || format === "qdc";
+  const filtered = useMemo(
+    () =>
+      table.filter(
+        (r, i) =>
+          !i || r.some((v) => v.toLowerCase().includes(query.toLowerCase())),
+      ),
+    [table, query],
+  );
   const rows = useMemo(
     () =>
-      table
-        .filter(
-          (r, i) =>
-            !i || r.some((v) => v.toLowerCase().includes(query.toLowerCase())),
-        )
-        .map((r) => r.filter((_, k) => !hidden.includes(table[0][k]))),
-    [table, query, hidden],
+      filtered.map((r) => r.filter((_, k) => !hidden.includes(table[0][k]))),
+    [filtered, hidden, table],
   );
   const text = () =>
     rows
@@ -71,7 +75,11 @@ export function Reports({
         : format === "qdc"
           ? encodeBook(p)
           : format === "xlsx" || format === "docx"
-            ? office(rows, format)
+            ? office(
+                rows,
+                format,
+                (i) => filtered[i][table[0].indexOf("Document")],
+              )
             : new TextEncoder().encode(format === "csv" ? csv(rows) : text());
     if (await invoke("export_report", { format, data: Array.from(data) }))
       tell("Saved");
@@ -140,7 +148,7 @@ export function Reports({
         {full ? (
           <div>
             {format === "zip"
-              ? "All current project data, including names, original quotations, annotations, history and memos. No original import files or undo revisions."
+              ? "All current project data, including names, original quotations, annotations, history and memos. No original import files or undo revisions. CSV files may include protective apostrophes, including before dialogue starting with a hyphen."
               : "Entire code hierarchy, sets, colours and definitions. Excludes examples, criteria, shortcuts and research documents."}{" "}
             Filters are ignored.
           </div>
@@ -166,7 +174,7 @@ export function Reports({
             </div>
             <small>
               {rows.length - 1} rows · First five shown. Review identifiers and
-              quoted material before sharing.
+              quoted material before sharing. {format === "csv" && csvNotice}
             </small>
             <div className="backup-list">
               <table>

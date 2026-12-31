@@ -61,7 +61,7 @@ The following decisions describe intended behaviour. Deferred items and feasibil
 41. Offer an archival ZIP containing documented, readable files with stable identifiers and links between records. Include a manifest and report any omissions.
 42. Provide configurable presets for quotation tables, codebook appendices and reports. Let users select identifiers, attributes, locations, codes, memos, quotations and context. Preview identifying fields before export.
 43. Keep all research processing local. No accounts, telemetry, advertisements, cloud uploads or tracking. Optional update checks must transmit no research content. All research workflows must function offline.
-44. Defer project encryption. Do not describe ordinary project files, backups or archives as encrypted.
+44. Offer passphrase encryption for project contents, undo data and backups. Preserve legacy files when creating protected copies. Identify unencrypted files and warn before exporting plaintext from a protected project.
 
 ## Export matrix
 

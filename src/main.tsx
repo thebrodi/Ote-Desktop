@@ -1,15 +1,28 @@
+import { useProject } from "./useProject";
+import { moveCaret, paintCaret } from "./transcriptKeys";
+import { WindowedList } from "./WindowedList";
+import { useIdleLock, trackComparisonActivity } from "./IdleLock";
+import { usePassphrase } from "./Passphrase";
+import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
 import { Reports } from "./Reports";
 import { Recovery } from "./Recovery";
 import { ChevronDown, History } from "lucide-react";
 import { Exchange } from "./Exchange";
 import { nodes } from "./memos";
-import { Library } from "./Library";
+import { SheetDialog, Library } from "./Library";
 import { Import } from "./Import";
 import { dropped, type Input } from "./read-files";
 import { identify } from "./documents";
-import { lazy, Suspense, useState, useRef, useLayoutEffect } from "react";
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useState,
+  useRef,
+  useLayoutEffect,
+} from "react";
 import { createRoot } from "react-dom/client";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri, Channel } from "@tauri-apps/api/core";
 import {
   Pencil,
   NotebookPen,
@@ -56,7 +69,7 @@ import { Analyse } from "./Analyse";
 const Memos = lazy(() => import("./Notebook"));
 function App() {
   const [reports, showReports] = useState(false);
-  const [recovery, recover] = useState(false);
+  const [recovery, recover] = useState<boolean | string>(false);
   const [exchange, exchangeOpen] = useState(false);
   const [notebook, writeMemo] = useState<true | Passage | string>();
   const [annotation, annotate] = useState<Mark>();
@@ -88,19 +101,28 @@ function App() {
     );
   }
 
-  const [p, set] = useState<Project>(empty),
-    [path, file] = useState(""),
-    [i, index] = useState(0),
-    [sel, select] = useState<Span>(),
-    [busy, lock] = useState(false),
-    [error, fail] = useState(""),
-    [mode, show] = useState(""),
+  const article = useRef<HTMLElement>(null);
+  const [sel, select] = useState<Span>();
+  const {
+    p,
+    path,
+    encrypted,
+    i,
+    index,
+    busy,
+    lock,
+    error,
+    fail,
+    past,
+    future,
+    activate,
+    persist,
+    saveDocuments,
+  } = useProject(reset, article, sel?.end);
+  const [mode, show] = useState(""),
     [value, input] = useState(""),
     [filter, find] = useState<number>(),
     [focused, focus] = useState<Mark>();
-  const past = useRef<Project[]>([]),
-    future = useRef<Project[]>([]),
-    article = useRef<HTMLElement>(null);
   const d = p.docs[i],
     name = path.split(/[\\/]/).pop();
   function reset() {
@@ -124,85 +146,108 @@ function App() {
       lock(false);
     }
   }
-  function open(data?: Project, comparison = false) {
+
+  const passphrase = usePassphrase();
+  const idle = useIdleLock(encrypted, session);
+  type Opened = {
+    path: string;
+    data: Project;
+    previous?: Project;
+    warning?: string;
+    encrypted?: boolean;
+    legacy?: boolean;
+    notice?: string;
+  };
+  type Locked = { locked: true; restore: boolean };
+  function open(
+    data?: Project,
+    comparison = false,
+    mode?: "new" | "copy" | "save",
+  ) {
     run(async () => {
-      await openProject(data, comparison);
+      await openProject(data, comparison, undefined, mode);
     });
   }
   async function openProject(
     data?: Project,
     comparison = false,
     recent?: number,
-  ) {
-    const r = await invoke<{
-      path: string;
-      data: Project;
-      previous?: Project;
-      warning?: string;
-    } | null>(
-      recent ? "recovery" : "project",
-      recent
-        ? { action: "recent", id: recent }
-        : { data: data ? JSON.stringify(data) : null },
+    mode?: "new" | "copy" | "save" | "restore",
+  ): Promise<boolean> {
+    let result: Opened | Locked | null;
+    if (recent !== undefined) {
+      const received = await invoke<Opened | Locked | Project>("recovery", {
+        action: mode === "restore" ? "restore" : "recent",
+        id: recent,
+      });
+      if ("docs" in received) return openProject(received);
+      result = received;
+    } else {
+      let reason;
+      for (;;) {
+        const password =
+          mode === "new" || mode === "copy"
+            ? await passphrase.ask(mode, reason)
+            : "";
+        if (password === null) return false;
+        try {
+          result = await invoke<Opened | Locked | null>("project", {
+            data: data ? JSON.stringify(data) : null,
+            password: password || null,
+            encryptedCopy: mode === "save" && encrypted,
+          });
+          break;
+        } catch (e) {
+          if (!password || !String(e).startsWith("Passphrase:")) throw e;
+          reason = String(e);
+        }
+      }
+    }
+    let problem;
+    while (result && "locked" in result) {
+      const password = await passphrase.ask(
+        result.restore ? "restore" : "unlock",
+        problem,
+      );
+      if (password === null) return false;
+      try {
+        result = await invoke<Opened | null>("unlock", { password });
+      } catch (e) {
+        if (!String(e).includes("Could not unlock")) throw e;
+        problem = String(e);
+      }
+    }
+    if (!result) return false;
+    const r = result;
+    if (mode === "copy" && path && !encrypted && r.encrypted) recover(path);
+
+    const opened = identify(r.data);
+    const duplicates = opened.docs.reduce(
+      (n, doc, j) => n + r.data.docs[j].marks.length - doc.marks.length,
+      0,
     );
-    if (!r) return false;
-    file(r.path);
-    fail(r.warning ? "Recent projects unavailable. " + r.warning : "");
+    fail(
+      [
+        r.notice || "",
+        r.legacy
+          ? "Ote 0.2 file. The first edit upgrades it for Ote 0.3. Use Save as first to keep the original."
+          : "",
+        r.warning ? "Recent projects unavailable. " + r.warning : "",
+        duplicates
+          ? "Duplicate code assignments combined: " +
+            duplicates +
+            ". Original file stays unchanged until you save an action."
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
     switchView(comparison ? "compare" : "code");
     prepare(false);
     visit(comparison);
     start((n) => n + 1);
-    set(identify(r.data));
-    index(0);
-    reset();
-    past.current = r.previous ? [identify(r.previous)] : [];
-    future.current = [];
+    activate(opened, r.path, !!r.encrypted, r.previous);
     return true;
-  }
-  async function persist(next: Project, dir = 0, at = i) {
-    const event =
-      dir === -1
-        ? "Undo"
-        : dir
-          ? "Redo"
-          : next.docs.length > p.docs.length
-            ? "Document import"
-            : next.docs.length < p.docs.length
-              ? "Document removal"
-              : next.memos !== p.memos
-                ? "Memo change"
-                : next.codes !== p.codes
-                  ? "Codebook change"
-                  : next.docs.some((d, j) => d.marks !== p.docs[j]?.marks)
-                    ? "Passage or annotation change"
-                    : next.details !== p.details
-                      ? "Codebook revision"
-                      : "Project change";
-    next = {
-      ...next,
-      history: [
-        ...(p.history ?? []),
-        { date: new Date().toISOString(), event },
-      ],
-    };
-    const warning = await invoke<string | null>("save", {
-      path,
-      data: JSON.stringify(next),
-    });
-    if (typeof warning === "string" && warning)
-      fail("Project saved. Backup failed. " + warning);
-    if (dir === -1) {
-      past.current.pop();
-      future.current.push(p);
-    } else {
-      past.current.push(p);
-      if (past.current.length > 80) past.current.shift();
-      if (dir) future.current.pop();
-      else future.current = [];
-    }
-    set(next);
-    index(Math.min(at, Math.max(0, next.docs.length - 1)));
-    reset();
   }
   function update(doc: Doc, codes = p.codes) {
     run(() =>
@@ -334,7 +379,55 @@ function App() {
     const target = editing ? editor.current : article.current;
     if (target) target.scrollTop = scroll.current;
   }, [editing]);
-  function finish(discard = false) {
+  const [closing, askClose] = useState(false);
+  const [exitAfterReview, setExitAfterReview] = useState(false);
+  const memoGuard = useRef<((proceed: () => void) => void) | null>(null);
+  const closeRequest = useRef<() => void>(() => {});
+  async function quit() {
+    await invoke("quit_app");
+  }
+  useLayoutEffect(() => {
+    closeRequest.current = () => {
+      if (idle.locked) {
+        if (document.querySelector(".lock-screen input"))
+          void quit().catch((e) => fail(String(e)));
+        return;
+      }
+      if (busy || closing) return;
+      if (notebook) {
+        memoGuard.current?.(() => {
+          writeMemo(undefined);
+          run(quit);
+        });
+        return;
+      }
+      if (dirty) {
+        askClose(true);
+        return;
+      }
+      if (document.querySelector("dialog[open]")) {
+        // Leave other in-progress forms open rather than discarding their input.
+        document.querySelector<HTMLDialogElement>("dialog[open]")?.focus();
+        return;
+      }
+      run(quit);
+    };
+  });
+  useLayoutEffect(() => {
+    if (!isTauri()) return;
+    const sink = new Channel<void>(() => closeRequest.current());
+    invoke("watch_close", { sink }).catch((e) => fail(String(e)));
+  }, []);
+  useLayoutEffect(() => {
+    if (!dirty) return;
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  function finish(discard = false, thenQuit = false) {
     if (!editing) {
       scroll.current = article.current?.scrollTop ?? 0;
       reset();
@@ -349,14 +442,21 @@ function App() {
       setEditing(false);
       return;
     }
-    const result = edit(d, value, p.memos);
+    let result: ReturnType<typeof edit>;
+    try {
+      result = edit(d, value, p.memos);
+    } catch (e) {
+      fail(String(e));
+      return;
+    }
+    setExitAfterReview(thenQuit);
     if (result.affected) {
       setReview(result);
       return;
     }
-    saveEdit(result);
+    saveEdit(result, thenQuit);
   }
-  function saveEdit(result: ReturnType<typeof edit>) {
+  function saveEdit(result: ReturnType<typeof edit>, thenQuit = false) {
     run(async () => {
       await persist({
         ...p,
@@ -365,6 +465,8 @@ function App() {
       });
       setReview(undefined);
       setEditing(false);
+      setExitAfterReview(false);
+      if (thenQuit) await quit();
     });
   }
   function submit() {
@@ -397,15 +499,23 @@ function App() {
         ?.scrollIntoView({ block: "center" }),
     );
   }
-  const items = p.docs.flatMap((doc, j) =>
-    doc.marks.map((m) => ({ doc, j, m })),
+  const items = useMemo(
+    () =>
+      filter === undefined
+        ? (d?.marks.map((m) => ({ doc: d, j: i, m })) ?? [])
+        : p.docs.flatMap((doc, j) =>
+            doc.marks
+              .filter((m) => "code" in m && m.code === filter)
+              .map((m) => ({ doc, j, m })),
+          ),
+    [p, d, i, filter],
   );
   const startButtons = (
     <>
       <button
         className="primary"
         title="New project"
-        onClick={() => open(empty)}
+        onClick={() => open(empty, false, "new")}
       >
         <FilePlus2 />
         New project
@@ -427,14 +537,6 @@ function App() {
       </button>
     </>
   );
-  async function saveDocuments(next: Project, at?: number) {
-    lock(true);
-    try {
-      await persist(next, 0, at);
-    } finally {
-      lock(false);
-    }
-  }
   const reveal = (h: Passage) => {
     reset();
     index(h.j);
@@ -472,11 +574,41 @@ function App() {
           preview(dropped([...e.dataTransfer.items]));
       }}
     >
+      {closing && (
+        <SheetDialog close={() => askClose(false)}>
+          <div className="exchange">
+            <h2>Save transcript changes before quitting?</h2>
+            <div className="exchange-row">
+              <button onClick={() => askClose(false)}>Keep editing</button>
+              <button
+                onClick={() => {
+                  askClose(false);
+                  run(quit);
+                }}
+              >
+                Discard &amp; quit
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  askClose(false);
+                  finish(false, true);
+                }}
+              >
+                Save &amp; quit
+              </button>
+            </div>
+          </div>
+        </SheetDialog>
+      )}
+      {idle.screen}
+      {passphrase.dialog}
       {reports && (
         <Reports p={p} save={saveDocuments} close={() => showReports(false)} />
       )}
       {recovery && (
         <Recovery
+          original={typeof recovery === "string" ? recovery : undefined}
           active={!!path}
           load={openProject}
           close={() => recover(false)}
@@ -486,7 +618,7 @@ function App() {
         <Exchange
           p={path ? p : undefined}
           close={() => exchangeOpen(false)}
-          load={openProject}
+          load={(project) => openProject(project, false, undefined, "new")}
         />
       )}
       {batch && (
@@ -578,6 +710,13 @@ function App() {
               <div className="panel-buttons">{panels.buttons}</div>
             )}
             <strong title={path}>{name}</strong>
+            {encrypted ? (
+              <button title="Lock encrypted project" onClick={idle.lockNow}>
+                <LockKeyhole aria-label="Encrypted project" />
+              </button>
+            ) : (
+              <LockKeyholeOpen aria-label="Unencrypted project" />
+            )}
             <small>
               {busy ? (
                 "Working…"
@@ -618,21 +757,38 @@ function App() {
             >
               <button
                 title="Save a copy and switch to it"
-                onClick={() => open(p)}
+                onClick={() => open(p, false, "save")}
               >
                 <Copy />
                 Save as
               </button>
+              <button onClick={() => open(p, false, "copy")}>
+                <LockKeyhole />
+                {encrypted ? "Copy with new passphrase" : "Save encrypted copy"}
+              </button>
+              {idle.menu}
               {startButtons}
               <button onClick={() => showReports(true)}>
                 <FileText />
                 Reports & archive
+              </button>
+              <button
+                onClick={() =>
+                  run(async () => {
+                    await invoke("close_project");
+                    window.location.reload();
+                  })
+                }
+              >
+                <X />
+                Close project
               </button>
             </div>
           </header>
           {notebook && (
             <Suspense fallback={null}>
               <Memos
+                guard={memoGuard}
                 p={p}
                 initial={typeof notebook === "string" ? notebook : undefined}
                 passage={typeof notebook === "object" ? notebook : undefined}
@@ -806,10 +962,7 @@ function App() {
                     )}{" "}
                   </nav>
                   {review && (
-                    <div
-                      className="tools review-tools"
-                      onMouseDown={(e) => e.preventDefault()}
-                    >
+                    <div className="tools review-tools">
                       <div role="status">
                         This edit affects {review.affected}{" "}
                         {review.affected === 1 ? "link" : "links"} to codes,
@@ -818,13 +971,25 @@ function App() {
                         {review.removed > 0 && (
                           <b>{review.removed} will be removed. </b>
                         )}
-                        {review.affected > review.removed &&
-                          "Remaining affected links will include the replacement text."}
+                      </div>
+                      <div className="link-changes">
+                        {review.previews.map((link, index) => (
+                          <div key={index}>
+                            <b>
+                              {link.kind} · position {link.start + 1}
+                            </b>
+                            <div>Before · {link.before}</div>
+                            <div>
+                              After · {link.after || "No linked text remains"}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                       <div className="row">
                         <button
                           onClick={() => {
                             setReview(undefined);
+                            setExitAfterReview(false);
                             editor.current?.focus();
                           }}
                         >
@@ -832,9 +997,11 @@ function App() {
                         </button>
                         <button
                           className="primary"
-                          onClick={() => saveEdit(review)}
+                          onClick={() => saveEdit(review, exitAfterReview)}
                         >
-                          Save changes
+                          {exitAfterReview
+                            ? "Save changes & quit"
+                            : "Save changes"}
                         </button>
                       </div>
                     </div>
@@ -855,23 +1022,29 @@ function App() {
                         key={d.id ?? i}
                         tabIndex={0}
                         ref={article}
-                        onMouseUp={capture}
-                        onKeyUp={(e) => {
-                          if (
-                            e.shiftKey ||
-                            [
-                              "Shift",
-                              "ArrowLeft",
-                              "ArrowRight",
-                              "ArrowUp",
-                              "ArrowDown",
-                              "Home",
-                              "End",
-                              "a",
-                            ].includes(e.key)
-                          )
-                            capture();
+                        aria-label="Transcript"
+                        aria-description="Use Shift and arrows to select. Press Enter for coding actions."
+                        onMouseUp={(e) => {
+                          capture();
+                          paintCaret(e.currentTarget);
                         }}
+                        onFocus={(e) => {
+                          const root = e.currentTarget,
+                            s = window.getSelection();
+                          if (
+                            root.firstChild &&
+                            !root.contains(s?.focusNode ?? null)
+                          )
+                            s?.collapse(root.firstChild.firstChild, 0);
+                          paintCaret(root);
+                        }}
+                        onScroll={(e) => paintCaret(e.currentTarget)}
+                        onBlur={(e) => {
+                          const m = e.currentTarget
+                            .nextElementSibling as HTMLElement;
+                          if (m) m.hidden = true;
+                        }}
+                        onKeyDown={(e) => moveCaret(e, capture)}
                       >
                         {pieces(d, located).map((part) => {
                           const shades = !highlights
@@ -914,6 +1087,7 @@ function App() {
                           );
                         })}
                       </article>
+                      <i aria-hidden="true" className="reading-caret" hidden />
                       {stripes && (
                         <Stripes
                           root={article}
@@ -1007,13 +1181,12 @@ function App() {
                     {m.title}
                   </button>
                 ))}
-              {items
-                .filter(({ j, m }) =>
-                  filter === undefined
-                    ? j === i
-                    : "code" in m && m.code === filter,
-                )
-                .map(({ doc, j, m }, k) => (
+              <WindowedList
+                key={filter === undefined ? "doc" + i : "code" + filter}
+                items={items}
+                label="passages"
+              >
+                {({ doc, j, m }, k) => (
                   <div className="passage" key={k}>
                     <button onClick={() => jump(j, m)}>
                       <b>
@@ -1057,7 +1230,8 @@ function App() {
                       <X />
                     </button>
                   </div>
-                ))}
+                )}
+              </WindowedList>
             </aside>
           </div>
         </>
@@ -1127,6 +1301,7 @@ function App() {
   );
 }
 const label = isTauri() ? getCurrentWindow().label : "main";
+if (label.startsWith("compare-")) trackComparisonActivity();
 createRoot(document.getElementById("root")!).render(
   label.startsWith("compare-") ? <Detached label={label} /> : <App />,
 );

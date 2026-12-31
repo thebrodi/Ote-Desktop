@@ -1,3 +1,4 @@
+import { WindowedList } from "./WindowedList";
 import { nodes } from "./memos";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -534,9 +535,12 @@ export function Library({
               </div>
             );
           })}
-        {visible
-          .filter(({ d }) => (d.folder || "") === path)
-          .map(({ d, j }) => (
+        <WindowedList
+          key={JSON.stringify([path, query, starred, group, field, op, value])}
+          label="documents"
+          items={visible.filter(({ d }) => (d.folder || "") === path)}
+        >
+          {({ d, j }) => (
             <div
               key={j}
               className={"doc-entry " + (active === j ? "active" : "")}
@@ -569,7 +573,8 @@ export function Library({
                 <Ellipsis />
               </button>
             </div>
-          ))}
+          )}
+        </WindowedList>
       </>
     );
   }

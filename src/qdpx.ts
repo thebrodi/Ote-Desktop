@@ -1,3 +1,4 @@
+import { uniqueMarks } from "./model";
 import { maxBytes, unpack } from "./archive";
 import { zipSync, strToU8 } from "fflate";
 import type { Project, Doc, Span, Attribute } from "./model";
@@ -740,6 +741,18 @@ export function decodeProject(
   if (!p.docs.length && !p.codes.length && !p.memos!.length)
     throw Error(
       "No supported text documents, codes or notes found. " + issues.join(" "),
+    );
+  let duplicates = 0;
+  for (const doc of p.docs) {
+    const marks = uniqueMarks(doc.marks);
+    duplicates += doc.marks.length - marks.length;
+    doc.marks = marks;
+  }
+  if (duplicates)
+    issues.push(
+      "Duplicate code assignments combined: " +
+        duplicates +
+        ". Each code counts once per exact passage.",
     );
   return { project: p, issues, origin, review };
 }

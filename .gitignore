@@ -54,6 +54,7 @@ src-tauri/icons/*Logo.png
 *.txt
 !examples/Elina.txt
 !public/licenses/*.txt
+!scripts/licenses/*.txt
 !docs/licenses/*.txt
 *.p12
 *.pfx

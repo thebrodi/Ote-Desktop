@@ -10,6 +10,7 @@ import {
   type Role,
   type Sheet,
 } from "./documents";
+import { encodings, type Encoding } from "./textEncoding";
 import { readFiles, type Batch, type Input } from "./read-files";
 import type { Project } from "./model";
 export function Import({
@@ -35,10 +36,28 @@ export function Import({
     lock(true);
     fail("");
     try {
-      const result = await readFiles(await inputs);
+      const input = await inputs;
+      const retried = input.filter((i) => i.encoding);
+      const result = await readFiles(input);
       set((old) => ({
         entries: [...old.entries, ...result.entries],
-        issues: [...old.issues, ...result.issues],
+        issues: [
+          ...old.issues.filter(
+            (note) =>
+              !retried.some((i) =>
+                note.startsWith(
+                  i.file.name + " · Error: Cannot read this text",
+                ),
+              ),
+          ),
+          ...result.issues,
+        ],
+        retry: [
+          ...(old.retry ?? []).filter(
+            (i) => !retried.some((r) => r.file === i.file),
+          ),
+          ...(result.retry ?? []),
+        ],
         sheets: [...old.sheets, ...result.sheets],
       }));
       reset();
@@ -250,6 +269,32 @@ export function Import({
           </details>
         ))}
         {pending && <small>Working…</small>}
+        {batch.retry?.map((item, k) => (
+          <label key={k} className="row">
+            Retry {item.file.name}
+            <select
+              aria-label={"Encoding for " + item.file.name}
+              value=""
+              disabled={pending}
+              onChange={(e) =>
+                void read(
+                  Promise.resolve([
+                    { ...item, encoding: e.target.value as Encoding },
+                  ]),
+                )
+              }
+            >
+              <option value="" disabled>
+                Choose encoding
+              </option>
+              {encodings.map((enc) => (
+                <option key={enc} value={enc}>
+                  {enc.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
         {issues.length > 0 && (
           <details className="issue" open>
             <summary>Import notes ({issues.length})</summary>

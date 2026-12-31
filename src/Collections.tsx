@@ -33,7 +33,9 @@ function Preview({ p, list }: { p: Project; list: Entry[] }) {
       if (
         await invoke("export_quotations", {
           format,
-          data: Array.from(office(rows, format)),
+          data: Array.from(
+            office(rows, format, (i) => p.docs[list[i - 1].j].name),
+          ),
         })
       )
         tell("Saved.");

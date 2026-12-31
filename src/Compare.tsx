@@ -1,3 +1,4 @@
+import { useWindow } from "./WindowedList";
 import { Documents } from "./Library";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -229,6 +230,7 @@ function Cell({
 }) {
   const [all, show] = useState(false);
   const visible = aligned && !all ? list.slice(0, 1) : list;
+  const page = useWindow(visible.length, "excerpts", String(all), 40);
   return (
     <div className="evidence">
       {!list.length && (
@@ -236,7 +238,8 @@ function Cell({
           {aligned ? "No match" : "No matching passages"}
         </small>
       )}
-      {visible.map((h) => (
+      {page.controls}
+      {visible.slice(page.start, page.end).map((h) => (
         <Excerpt
           key={[h.j, h.start, h.end, h.text].join("-")}
           h={h}
@@ -579,6 +582,8 @@ export function Compare({
   const shown = columns.filter((c) => !links.some((l) => l.id === c.id));
   const lists = shown.map((c) => hits(p, c));
   const aligned = align !== "Independent";
+  const grouped = aligned ? rows(p, align) : [];
+  const page = useWindow(grouped.length, "comparison rows", align, 30);
   const widths = shown
     .map((c) => (c.width ? c.width + "px" : "minmax(300px,1fr)"))
     .join(" ");
@@ -628,6 +633,7 @@ export function Compare({
           <option value="Document">By document</option>
           <option value="Participant">By participant</option>
         </select>
+        {page.controls}
         <div className="space" />
         {links.length > 0 && <small>{links.length} detached</small>}
         <button onClick={() => configure(true)} disabled={!p.docs.length}>
@@ -672,7 +678,7 @@ export function Compare({
             <>
               <div className="axis">{align}</div>
               {headers}
-              {rows(p, align).map((row) => (
+              {grouped.slice(page.start, page.end).map((row) => (
                 <Row
                   key={row.docs.join("-")}
                   name={row.name}

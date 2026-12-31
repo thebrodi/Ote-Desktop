@@ -56,6 +56,7 @@ try {
       if (await check.count()) await check.check();
       const issues = await page.locator(".exchange li").count();
       await click("Save as Ote project");
+      await click("Use unencrypted file");
       await page.locator(".exchange").waitFor({ state: "detached" });
       return {
         issues,

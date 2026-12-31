@@ -1,10 +1,10 @@
 # Ote field test and first research release
 
-## Windows preview 0.3.0
+## Windows preview 0.3.1
 
-Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. The public 0.1 preview lacks encryption. Automatic backups and earlier revisions can retain text after you edit or remove it.
+Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
-On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Use the 0.3.0 test package supplied by the maintainer. Check its SHA-256 against the value supplied separately. If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the ZIP’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.3.1). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
 ### Evidence to record before a study
 
@@ -13,6 +13,18 @@ Record the build, operating system, type of data, tester, date and result. Keep 
 With a disposable project, verify the unencrypted original and backups are listed after making a protected copy. Restore an encrypted backup and verify its text before trying Delete and Keep latest. Check both cancel and confirm. Test an idle lock during transcript and memo edits, check detached windows disappear, then unlock and verify the drafts. Test legacy conversion only on a duplicate. Compare the edited file, undo and restored copies with the original wording.
 
 The installer is unsigned. Keep identifiable data out until independent review, platform testing and the checks below are resolved.
+
+### Review follow-up for 0.3.1
+
+| Finding | Evidence and remaining work |
+| --- | --- |
+| F10 | Browser accelerators and general autofill are disabled. Test print and reload with drafts and check for a unique fictional marker in the Windows WebView2 profile after closing every window. Record the Windows and WebView2 versions. |
+| F11 | Every push runs the browser, TypeScript and native tests on both target platforms. Vendor samples and optional schema checks run separately. The Windows job tests installation, launch and removal. Verify the run for the specific build, sign and timestamp the Windows installer and sign and notarise the Mac app before general release. |
+| F12 | Test Tab, Shift with arrows, Enter twice, code search, Enter and the next selection. Check focus on the intended desktop and with any assistive tools the study uses. |
+| F16–F19 | Check text import retries, export error locations, CSV apostrophes and activity names. Saving and undo now share a project state module. Use neutral names because history survives renaming and deletion. |
+| F20–F22 | The three unmaintained Rust packages are outside the locked Apple Silicon and Windows x64 build trees. Recheck after upgrades. Library notices ship in the app assets. Use this versioned pilot guide. |
+
+The automated encrypted save test exits a child process after flushing uncommitted changes. It checks both saved revisions and the next save. Still test interruption on representative hardware, including low storage and inaccessible backups.
 
 ### A ten-minute trial
 

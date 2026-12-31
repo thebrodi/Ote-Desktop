@@ -4,7 +4,9 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-**This guide covers the private Ote 0.3.0 preview. Use fictional data only.** The public repository contains the older 0.1.0 source, which stores projects and backups without encryption. There is no public 0.3.0 installer. See the [pilot checklist](PILOT.md) for testing the private preview and the [original 0.1.0 guide](https://github.com/thebrodi/Ote-Desktop/blob/f665aaf60b829410221e36211403cd3f059bdcb5/README.md) for the public source.
+**Ote 0.3.1 is a pre-release. Use fictional data only.** The Windows installer is unsigned and the Mac app has not been notarised. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.3.1) and follow the [pilot checklist](PILOT.md).
+
+[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-Windows-x64.zip) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.3.1/Ote-0.3.1-macOS-arm64.zip)
 
 [Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
 
@@ -58,7 +60,7 @@ The archive limit is 64 MiB compressed and 64 MiB expanded with up to 10,000 fil
 
 In **Code**, click **Import** or drop files or a folder into an open project. Review the extracted text and any import notes, check the selected documents, then click **Import selected**. The batch is a single undo step. Folder structure is retained. Identical trimmed text for the same participant is unchecked by default. Review short or repeated answers before accepting the selection.
 
-Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word files, Ote imports the revised text and places text boxes at their anchors. Check reading order in the preview and read the import notes. Formatting, comments, footnotes, endnotes and embedded objects are omitted. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
+For TXT and Markdown, Ote detects UTF-16 with a byte order mark. If decoding fails, retry with Windows-1252 or the matching UTF-16 encoding and check the preview. Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word files, Ote imports the revised text and places text boxes at their anchors. Check reading order in the preview and read the import notes. Formatting, comments, footnotes, endnotes and embedded objects are omitted. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
 
 For spreadsheets, use the first row for headings. Map columns to a participant ID, document name, group, answers and typed attributes. **Create documents from answers** creates one document per nonempty response row. The optional question codes apply only to answer text. **Update existing attributes** matches exact document names when mapped, otherwise participant IDs across interviews. Check replacements in the preview. Store identifiers with leading zeros as text.
 
@@ -66,7 +68,7 @@ Drag a document onto a folder or the Documents heading. Use **…** for details,
 
 ## Coding workspace
 
-Select text to open the floating menu. Search with the magnifier, choose a recent code, or create a code or memo. **In vivo** starts with the selected words as the code name. Press **Esc** to clear a selection. Use **… → Edit → Number shortcut** on a code to pin a key from **1** to **9**. Select a passage and press that key or **R** to repeat the last code. Shortcuts pause while typing.
+To code by keyboard, tab to the transcript. Move with the arrows and hold Shift to select. Press Enter to reach the menu, then Enter again to find a code. Type its name and press Enter to apply it. Select text to open the floating menu. Search with the magnifier, choose a recent code, or create a code or memo. **In vivo** starts with the selected words as the code name. Press **Esc** to clear a selection. Use **… → Edit → Number shortcut** on a code to pin a key from **1** to **9**. Select a passage and press that key or **R** to repeat the last code. Shortcuts pause while typing.
 
 The highlighter and stripe buttons control transcript markings independently. Click a stripe or **Adjust boundaries** in the passage list, reselect the desired text and choose **Apply**. Only that assignment changes. Drag either sidebar divider or focus it and use the arrow keys. The two buttons beside the Ote logo hide and restore each sidebar.
 
@@ -134,7 +136,7 @@ Quotations keep their saved wording. If the source changes, review the new wordi
 
 ## Reports and archives
 
-Open **Project → Reports & archive**. Choose Codebook, Coded passages, Documents, Memos, Attributes or Activity. Filter rows by a text fragment, select the fields and check the first five results. Filters search all columns. Review the complete output before sharing. Ote offers CSV, XLSX, DOCX, PDF through the system print dialog, TXT and Markdown. Rich memo formatting is flattened in reports. Activity records dates and broad actions from this version onwards, including undo and redo.
+Open **Project → Reports & archive**. Choose Codebook, Coded passages, Documents, Memos, Attributes or Activity. Filter rows by a text fragment, select the fields and check the first five results. Filters search all columns. Review the complete output before sharing. Ote offers CSV, XLSX, DOCX, PDF through the system print dialog, TXT and Markdown. Rich memo formatting is flattened in reports. Activity can retain document names, code names and memo titles after deletion or undo. Treat this history as sensitive. CSV adds a protective apostrophe to formula-like cells, including dialogue beginning with a hyphen. Choose XLSX for literal text.
 
 Passages use one row per coding. Positions count UTF-16 units from zero, excluding the end. Context adds up to 80 units on each side. Quotation collections have their own manuscript preview with paragraph context.
 
@@ -155,9 +157,9 @@ Use fictional data during the preview. Projects without a passphrase and their b
 
 ## Development
 
-Check the version in `package.json` before building. The tests below use the 0.3.0 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+Check the version in `package.json` before building. The tests below use the 0.3.1 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
 
-Run `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml`. Run `npm run build` then `node tests/workflow.mjs`, `node tests/library.mjs`, `node tests/large-project.mjs`, `node tests/protection.mjs`, `node tests/compare.mjs`, `node tests/analysis.mjs`, `node tests/quotations.mjs`, `node tests/memos.mjs`, `node tests/draft-safety.mjs`, `node tests/figures.mjs`, `node tests/qdpx.mjs`, `node tests/recovery.mjs` and `node tests/encryption.mjs` for Chrome interface tests with simulated native commands.
+Run `npm test` and `cargo test --locked --manifest-path src-tauri/Cargo.toml`. With Chrome installed, run `npm run build` then `npm run test:browser` for interface tests with simulated native commands. GitHub Actions runs these checks and packages both platforms on push. The separate vendor suite requires the external projects described in [QDPX tests](QDPX-TESTS.md).
 
 For schema validation, set `REFI_XSD` to the local path of the [Project 1.0 schema](https://github.com/openqda/refi-tools/blob/main/docs/schemas/project/v1.0/Project.xsd) and run `node tests/qdpx.mjs` with `xmllint` installed.
 
@@ -183,3 +185,5 @@ Use fictional material in examples, screenshots, test files and issue reports. N
 ## Licence
 
 Ote is licensed under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only).
+
+The [bundled library notices](public/licenses/third-party.txt) ship with the frontend. Run `node scripts/notices.mjs` after dependency changes to regenerate the list for Windows x64 and Apple Silicon.

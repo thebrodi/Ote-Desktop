@@ -1,8 +1,11 @@
+import { uniqueMarks } from "./model";
 import { zipSync, strToU8 } from "fflate";
 import Papa from "papaparse";
 import type { Project } from "./model";
 import { details } from "./codebook";
 import { memoText } from "./qdpx";
+export const csvNotice =
+  "CSV adds a protective apostrophe to cells starting with =, +, -, @, a tab or a carriage return. This includes dialogue starting with a hyphen. Choose XLSX for literal text.";
 export const materials = [
   "Codebook",
   "Coded passages",
@@ -58,7 +61,7 @@ export function report(p: Project, name: Material): string[][] {
           "Code index",
         ],
         ...docs.flatMap((d) =>
-          d.marks.flatMap((m) =>
+          uniqueMarks(d.marks).flatMap((m) =>
             "code" in m
               ? [
                   [
@@ -135,8 +138,8 @@ export function report(p: Project, name: Material): string[][] {
       ];
   }
 }
-export const csv = (rows: string[][]) =>
-  "\ufeff" + Papa.unparse(rows, { escapeFormulae: true });
+export const csv = (rows: (string | number)[][]) =>
+  "\ufeff" + Papa.unparse(rows, { escapeFormulae: /^[=+\-@\t\r]/ });
 export function archive(p: Project) {
   const files: Record<string, Uint8Array> = {
     "project.json": strToU8(JSON.stringify(p, null, 2)),

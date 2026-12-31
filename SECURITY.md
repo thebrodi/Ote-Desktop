@@ -1,6 +1,6 @@
 # Ote security and privacy
 
-This page describes the private 0.3.0 preview. The public 0.1.0 source stores projects and backups without encryption. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+Ote 0.3.1 is a public pre-release. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
 
 ## Local data
 

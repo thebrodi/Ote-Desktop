@@ -111,6 +111,33 @@ button {
     sans-serif;
   padding: 13px 20px;
 }
+.actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.actions .button span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #efdeef;
+}
+.actions .button:hover {
+  background: #48244c;
+}
+.actions .button:focus-visible {
+  outline: 3px solid #5e3062;
+  outline-offset: 3px;
+}
+@media (max-width: 570px) {
+  .actions .button {
+    width: min(100%, 290px);
+  }
+}
 .button {
   background: #5e3062;
   color: white;
@@ -289,4 +316,8 @@ code {
   color: #615965;
   margin-top: 16px;
   font-size: 13px;
+}
+
+.intro small + small {
+  margin-top: 6px;
 }

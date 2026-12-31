@@ -1,3 +1,5 @@
+import { csv, csvNotice } from "./reportData";
+import { useWindow } from "./WindowedList";
 import { office } from "./office";
 import { Figure } from "./Figure";
 import SearchWorker from "./search.worker?worker&inline";
@@ -13,7 +15,7 @@ import {
   Search,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
-import Papa from "papaparse";
+
 import { SheetDialog } from "./Library";
 import { details, palette } from "./codebook";
 import { sources } from "./comparison";
@@ -67,15 +69,12 @@ function Export({
   async function write(excel = false) {
     lock(true);
     try {
-      const data =
-        "\ufeff" +
-        Papa.unparse(
-          rows.map((row, i) => [
-            ...row,
-            ...(i === 0 ? ["Analysis", "Scope"] : [title, scope]),
-          ]),
-          { escapeFormulae: true },
-        );
+      const data = csv(
+        rows.map((row, i) => [
+          ...row,
+          ...(i === 0 ? ["Analysis", "Scope"] : [title, scope]),
+        ]),
+      );
       if (
         excel
           ? await invoke("export_report", {
@@ -136,7 +135,7 @@ function Export({
             </div>
             <small>
               Check names, identifiers and quotations before sharing. Save to a
-              new file.
+              new file. {csvNotice}
             </small>
             {status && <div>{status}</div>}
             <div className="row">
@@ -208,7 +207,7 @@ function Passage({
     <button className="result-link" onClick={() => source(hit)}>
       <small>
         {label && label + " · "}
-        {d.name} · ¶ {paragraph(d.text, start)}
+        {d.name} · ¶ {paragraph(d, start)}
         <ArrowUpRight />
       </small>
       <span>
@@ -360,11 +359,7 @@ export function SearchView({
       ["Document", "Paragraph", "Match"],
       ...hits.map((h) => {
         const d = p.docs[h.j];
-        return [
-          d.name,
-          paragraph(d.text, h.start),
-          d.text.slice(h.start, h.end),
-        ];
+        return [d.name, paragraph(d, h.start), d.text.slice(h.start, h.end)];
       }),
     ],
     [p, hits],
@@ -480,8 +475,7 @@ export function SearchView({
               {selected.map((h, i) => (
                 <div key={i} className="proof">
                   <small>
-                    {p.docs[h.j].name} · ¶{" "}
-                    {paragraph(p.docs[h.j].text, h.start)}
+                    {p.docs[h.j].name} · ¶ {paragraph(p.docs[h.j], h.start)}
                   </small>
                   {p.docs[h.j].text.slice(h.start, h.end)}
                 </div>
@@ -614,6 +608,12 @@ export function Analyse({
   }
   const color = (k: number) => palette[details(p, k).color];
   const pairTab = tab === "Co-occurrence";
+  const columns = useWindow(
+    pairTab ? p.codes.length : docs.length,
+    "matrix columns",
+    tab + filter,
+    40,
+  );
   const title = pairTab
     ? rule === "Within distance"
       ? distance + " characters apart or closer"
@@ -639,7 +639,7 @@ export function Analyse({
         const d = p.docs[h.j];
         return [
           d.name,
-          paragraph(d.text, h.start),
+          paragraph(d, h.start),
           query.code,
           d.text.slice(h.start, h.end),
         ];
@@ -875,7 +875,7 @@ export function Analyse({
         <thead>
           <tr>
             <th>Code</th>
-            {labels.map((label, j) => (
+            {labels.slice(columns.start, columns.end).map((label, j) => (
               <th key={j}>{label}</th>
             ))}
           </tr>
@@ -884,7 +884,8 @@ export function Analyse({
           {values.map((row, k) => (
             <tr key={k}>
               <th>{code(k)}</th>
-              {row.map((value, j) => {
+              {row.slice(columns.start, columns.end).map((value, index) => {
+                const j = columns.start + index;
                 if (pairTab && j === k) return <td key={j}>—</td>;
                 const name = p.codes[k] + " × " + labels[j];
                 const col = data.columns[j];
@@ -1014,6 +1015,7 @@ export function Analyse({
           {(tab !== "Overview" || table.length > 101) && (
             <div className="metrics-toolbar">
               {controls}
+              {(pairTab || tab === "Documents") && columns.controls}
               <div className="space" />
               {(tab === "Overview" || tab === "Words" || tab === "Queries") && (
                 <Page count={table.length - 1} page={page} set={set} />

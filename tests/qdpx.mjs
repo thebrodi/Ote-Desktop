@@ -110,6 +110,7 @@ try {
     .getByText("1 document · 2 codes · 4 assignments · 1 annotation · 1 memo")
     .waitFor();
   await click("Save as Ote project");
+  await click("Use unencrypted file");
   const p = await page.evaluate(() => window.loaded);
   assert.deepEqual(p.codes, original.codes);
   assert.deepEqual(p.details, original.details);
@@ -137,6 +138,7 @@ try {
   await exchange();
   await upload(second);
   await click("Save as Ote project");
+  await click("Use unencrypted file");
   const again = await page.evaluate(() => window.loaded);
   assert.deepEqual(again.docs[0].marks, d.marks);
   assert.equal(again.memos[0].body.content.length, 2);
@@ -156,25 +158,31 @@ try {
   await click("Back");
   const fixture =
     '<Project xmlns="urn:QDA-XML:project:1.0" name="Independent"><CodeBook><Codes><Code name="A" guid="00000000-0000-0000-0000-000000000001" isCodable="true"/></Codes></CodeBook><Sources><TextSource guid="00000000-0000-0000-0000-000000000002" plainTextPath="internal://sample.txt" name="Test"><PlainTextSelection guid="00000000-0000-0000-0000-000000000003" startPosition="3" endPosition="6"><Coding guid="00000000-0000-0000-0000-000000000004"><CodeRef targetGUID="00000000-0000-0000-0000-000000000001"/></Coding></PlainTextSelection></TextSource><TextSource guid="00000000-0000-0000-0000-000000000005" name="Offline" plainTextPath="absolute:///outside.txt"/></Sources></Project>';
+  const duplicated = fixture.replace(
+    /<Coding .*?<\/Coding>/,
+    (coding) => coding + coding.replace("000004", "000006"),
+  );
   if (process.env.REFI_XSD)
     execFileSync(
       "xmllint",
       ["--noout", "--schema", process.env.REFI_XSD, "-"],
-      { input: fixture },
+      { input: duplicated },
     );
   await upload(
     zipSync({
-      "custom.qde": strToU8(fixture),
+      "custom.qde": strToU8(duplicated),
       "sources/sample.txt": strToU8("🌱\r\nword!"),
     }),
   );
   await page.getByText(/Offline — skipped/).waitFor();
+  await page.getByText(/Duplicate code assignments combined: 1/).waitFor();
   assert.equal(
     await page.locator(".exchange-passages mark").innerText(),
     "word",
   );
   await page.getByRole("checkbox").check();
   await click("Save as Ote project");
+  await click("Use unencrypted file");
   const imported = await page.evaluate(() => window.loaded);
   assert.equal(imported.docs[0].text, "🌱\nword!");
   assert.deepEqual(imported.docs[0].marks, [{ start: 3, end: 7, code: 0 }]);

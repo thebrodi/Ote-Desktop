@@ -1,20 +1,182 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod safety;
+mod vault;
 use rfd::AsyncFileDialog;
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{ipc::Channel, Manager};
 use tempfile::NamedTempFile;
 
 #[derive(Default)]
-struct Session(Mutex<Option<(String, i64)>>);
+struct Session(Mutex<Option<Active>>, Mutex<Option<(String, bool)>>);
+struct Active {
+    path: String,
+    rev: i64,
+    key: Option<Arc<vault::Key>>,
+    resume: Option<Arc<vault::Resume>>,
+    first_change: bool,
+    needs_final: bool,
+}
+impl Active {
+    fn new(path: &str, rev: i64, key: Option<Arc<vault::Key>>) -> Self {
+        Self {
+            path: path.to_owned(),
+            rev,
+            key,
+            resume: None,
+            first_change: true,
+            needs_final: false,
+        }
+    }
+    fn unlocked(&self) -> Result<(), String> {
+        if self.resume.is_some() {
+            Err("Unlock the project first.".into())
+        } else {
+            Ok(())
+        }
+    }
+    fn lock(&mut self) -> Result<(), String> {
+        if self.resume.is_none() {
+            let key = self
+                .key
+                .as_ref()
+                .ok_or("Open an encrypted project first.")?;
+            self.resume = Some(Arc::new(vault::Resume::new(key)?));
+            self.key = None;
+        }
+        Ok(())
+    }
+    fn backup(&self, root: &Path) -> Result<(), String> {
+        self.unlocked()?;
+        let body = if let Some(k) = &self.key {
+            vault::current(&self.path, k, self.rev)?
+        } else {
+            let (rev, body, _) = read(&self.path)?;
+            if rev != self.rev {
+                return Err("Project changed elsewhere. Reopen or save a copy.".into());
+            }
+            body
+        };
+        safety::snapshot(root, &self.path, &body, true, self.key.as_deref())
+    }
+    fn save(&mut self, root: &Path, data: &str) -> Result<Option<String>, String> {
+        self.unlocked()?;
+        if !valid(&serde_json::from_str(data).map_err(err)?) {
+            return Err("Invalid project. Changes were not saved.".into());
+        }
+        if self.first_change {
+            self.backup(root).map_err(|e|format!("Cannot back up before the first change. Project unchanged. Check your backup folder. {e}"))?;
+        }
+        if let Some(k) = &self.key {
+            if let Some(upgraded) = vault::update(&self.path, k, self.rev, data)? {
+                self.key = Some(Arc::new(upgraded));
+            }
+        } else {
+            update(&self.path, self.rev, data)?
+        }
+        self.first_change = false;
+        self.rev += 1;
+        self.needs_final = true;
+        let backup = safety::snapshot(root, &self.path, data, false, self.key.as_deref()).err();
+        let history = self.key.as_ref().and_then(|k| k.identity()).and_then(|id| {
+            safety::observe(root, &self.path, &id, self.rev).unwrap_or_else(|e| Some(e))
+        });
+        Ok(backup.map(|e| format!("Backup failed. {e}")).or(history))
+    }
+    fn finish(&mut self, root: &Path) -> Result<(), String> {
+        self.unlocked()?;
+        if self.needs_final {
+            self.backup(root)?;
+            self.needs_final = false;
+        }
+        Ok(())
+    }
+}
+impl Session {
+    fn unlocked(&self) -> Result<(), String> {
+        if let Some(active) = self.0.lock().map_err(err)?.as_ref() {
+            active.unlocked()?;
+        }
+        Ok(())
+    }
+    fn finish(&self, app: &tauri::AppHandle) -> Result<(), String> {
+        if let Some(active) = self.0.lock().map_err(err)?.as_mut() {
+            active.finish(&safety::root(app)?).map_err(|e| {
+                format!(
+                    "Project saved, but the closing backup failed. Check your backup folder. {e}"
+                )
+            })?;
+        }
+        Ok(())
+    }
+}
 fn require_main(window: &tauri::WebviewWindow) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Use the main project window.".into());
+    }
+    window.state::<Session>().unlocked()
+}
+#[tauri::command]
+fn lock_project(window: tauri::WebviewWindow, state: tauri::State<Session>) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Use the main window.".into());
+    }
+    state
+        .0
+        .lock()
+        .map_err(err)?
+        .as_mut()
+        .ok_or("No open project.")?
+        .lock()?;
+    for (label, child) in window.webview_windows() {
+        if label.starts_with("compare-") {
+            child.hide().or_else(|_| child.destroy()).map_err(err)?;
+        }
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn resume_project(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, Session>,
+    password: String,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Use the main window.".into());
+    }
+    let password = zeroize::Zeroizing::new(password);
+    let proof = state
+        .0
+        .lock()
+        .map_err(err)?
+        .as_ref()
+        .and_then(|a| a.resume.clone())
+        .ok_or("No locked project.")?;
+    let task = proof.clone();
+    let key = tauri::async_runtime::spawn_blocking(move || task.verify(&password))
+        .await
+        .map_err(err)??;
+    {
+        let mut current = state.0.lock().map_err(err)?;
+        let active = current.as_mut().ok_or("No open project.")?;
+        if !active
+            .resume
+            .as_ref()
+            .is_some_and(|r| Arc::ptr_eq(r, &proof))
+        {
+            return Err("The session changed.".into());
+        }
+        active.key = Some(Arc::new(key));
+        active.resume = None;
+    }
+    for (label, child) in window.webview_windows() {
+        if label.starts_with("compare-") {
+            let _ = child.show();
+        }
     }
     Ok(())
 }
@@ -71,6 +233,7 @@ fn stage(
     tmp.persist(path).map_err(err)?;
     Ok(())
 }
+#[cfg(test)]
 fn create(path: &str, data: &str) -> Result<i64, String> {
     write_project(path, data, None)
 }
@@ -96,15 +259,16 @@ fn write_project(path: &str, data: &str, expected: Option<i64>) -> Result<i64, S
     if expected.is_some_and(|r| r != 0) {
         return Err("Destination changed. Save to a new file.".into());
     }
-    stage(Path::new(path), |tmp| {
-        let mut db = connect(tmp.path().to_str().ok_or("Unsupported file name")?)?;
-        let tx = db.transaction().map_err(err)?;
-        tx.execute_batch("PRAGMA user_version=1; CREATE TABLE ote(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL, previous TEXT)").map_err(err)?;
-        tx.execute("INSERT INTO ote VALUES(1,1,?,NULL)", [data])
-            .map_err(err)?;
-        tx.commit().map_err(err)
-    })?;
+    stage(Path::new(path), |tmp| initialize_plain(tmp.path(), data))?;
     Ok(1)
+}
+fn initialize_plain(file: &Path, data: &str) -> Result<(), String> {
+    let mut db = connect(file.to_str().ok_or("Unsupported file name")?)?;
+    let tx = db.transaction().map_err(err)?;
+    tx.execute_batch("PRAGMA user_version=1; CREATE TABLE ote(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL, previous TEXT)").map_err(err)?;
+    tx.execute("INSERT INTO ote VALUES(1,1,?,NULL)", [data])
+        .map_err(err)?;
+    tx.commit().map_err(err)
 }
 fn read(path: &str) -> Result<(i64, String, Option<String>), String> {
     let db = connect(path)?;
@@ -330,59 +494,178 @@ fn valid(value: &Value) -> bool {
                 })
         })
 }
+fn activate(
+    app: &tauri::AppHandle,
+    state: &Session,
+    path: &str,
+    rev: i64,
+    data: Value,
+    previous: Option<Value>,
+    key: Option<Arc<vault::Key>>,
+) -> Result<Value, String> {
+    let encrypted = key.is_some();
+    let identity = key.as_ref().and_then(|k| k.identity());
+    let legacy = key.as_ref().is_some_and(|k| k.legacy());
+    {
+        let mut current = state.0.lock().map_err(err)?;
+        if let Some(active) = current.as_ref() {
+            active.unlocked()?;
+        }
+        *current = Some(Active::new(path, rev, key));
+    }
+    *state.1.lock().map_err(err)? = None;
+    let notice = identity.and_then(|id| {
+        safety::root(app)
+            .and_then(|root| safety::observe(&root, path, &id, rev))
+            .unwrap_or_else(|e| Some(format!("Revision history unavailable. {e}")))
+    });
+    let warning = safety::root(app)
+        .and_then(|root| safety::remember(&root, path))
+        .err();
+    Ok(
+        json!({"path":path,"data":data,"previous":previous,"encrypted":encrypted,"legacy":legacy,"notice":notice,"warning":warning}),
+    )
+}
+fn load_project(
+    app: &tauri::AppHandle,
+    state: &Session,
+    path: &str,
+    restore: bool,
+) -> Result<Value, String> {
+    if vault::protected(path)? {
+        *state.1.lock().map_err(err)? = Some((path.into(), restore));
+        return Ok(json!({"locked":true,"restore":restore}));
+    }
+    let (rev, body, previous) = read(path)?;
+    let data: Value = serde_json::from_str(&body).map_err(err)?;
+    if !valid(&data) {
+        return Err("Invalid project".into());
+    }
+    if restore {
+        return Ok(data);
+    }
+    let previous = previous
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .filter(valid);
+    activate(app, state, path, rev, data, previous, None)
+}
+async fn choose_path(save: bool) -> Result<Option<PathBuf>, String> {
+    let dialog = AsyncFileDialog::new().add_filter("Ote project", &["ote"]);
+    let file = if save {
+        dialog.set_file_name("Untitled.ote").save_file().await
+    } else {
+        dialog.pick_file().await
+    };
+    let Some(file) = file else { return Ok(None) };
+    destination(file.path().to_owned(), "ote").await
+}
+#[tauri::command]
+async fn unlock(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Session>,
+    password: String,
+) -> Result<Value, String> {
+    require_main(&window)?;
+    let password = zeroize::Zeroizing::new(password);
+    let (path, restore) = state
+        .1
+        .lock()
+        .map_err(err)?
+        .clone()
+        .ok_or("Select a project first.")?;
+    let source = path.clone();
+    let (key, rev, data, previous) =
+        tauri::async_runtime::spawn_blocking(move || vault::unlock(&source, &password))
+            .await
+            .map_err(err)??;
+    if restore {
+        let Some(target) = choose_path(true).await? else {
+            return Ok(Value::Null);
+        };
+        let target = target.to_str().ok_or("Unsupported file name")?;
+        let key = key.fresh_file()?;
+        vault::create(target, &key, &data.to_string())?;
+        return activate(&app, &state, target, 1, data, None, Some(Arc::new(key)));
+    }
+    activate(
+        &app,
+        &state,
+        &path,
+        rev,
+        data,
+        previous,
+        Some(Arc::new(key)),
+    )
+}
 #[tauri::command]
 async fn project(
     window: tauri::WebviewWindow,
     app: tauri::AppHandle,
     state: tauri::State<'_, Session>,
     data: Option<String>,
+    password: Option<String>,
+    encrypted_copy: Option<bool>,
 ) -> Result<Value, String> {
     require_main(&window)?;
-    let dialog = AsyncFileDialog::new().add_filter("Ote project", &["ote"]);
-    let file = if data.is_some() {
-        dialog.set_file_name("Untitled.ote").save_file().await
+    let key = if let Some(password) = password.map(zeroize::Zeroizing::new) {
+        Some(
+            tauri::async_runtime::spawn_blocking(move || vault::Key::new(&password))
+                .await
+                .map_err(err)??,
+        )
     } else {
-        dialog.pick_file().await
+        None
     };
-    let Some(file) = file else {
-        return Ok(Value::Null);
-    };
-    let Some(path) = destination(file.path().to_owned(), "ote").await? else {
+    let Some(path) = choose_path(data.is_some()).await? else {
         return Ok(Value::Null);
     };
     let path = path.to_str().ok_or("Unsupported file name")?;
-    let mut current = state.0.lock().map_err(err)?;
-    let (rev, body, previous) = if let Some(body) = data {
-        let mut expected = 0;
-        if std::fs::metadata(path).is_ok_and(|m| m.len() > 0) {
-            let (rev, old, _) = read(path)?;
-            expected = rev;
-            if current
-                .as_ref()
-                .is_some_and(|(active, r)| active == path && *r != rev)
-            {
-                return Err("Project changed elsewhere. Save under a different name.".into());
-            }
-            safety::snapshot(&safety::root(&app)?, path, &old, true)
-                .map_err(|e| format!("Cannot back up before replacement: {e}"))?;
-        }
-        let revision = write_project(path, &body, Some(expected))?;
-        (revision, body, None)
-    } else {
-        read(path)?
+    state.finish(&app)?;
+    let Some(body) = data else {
+        return load_project(&app, &state, path, false);
     };
     let value: Value = serde_json::from_str(&body).map_err(err)?;
     if !valid(&value) {
         return Err("Invalid project".into());
     }
-    let previous = previous
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-        .filter(valid);
-    *current = Some((path.to_owned(), rev));
-    let warning = safety::root(&app)
-        .and_then(|root| safety::remember(&root, path))
-        .err();
-    Ok(json!({"warning":warning,"path":path,"data":value,"previous":previous}))
+    if let Some(key) = key {
+        vault::create(path, &key, &body)?;
+        return activate(&app, &state, path, 1, value, None, Some(Arc::new(key)));
+    }
+    if encrypted_copy == Some(true) {
+        let key = state
+            .0
+            .lock()
+            .map_err(err)?
+            .as_ref()
+            .and_then(|s| s.key.clone())
+            .ok_or("Open an encrypted project first.")?;
+        let key = Arc::new(key.fresh_file()?);
+        vault::create(path, &key, &body)?;
+        return activate(&app, &state, path, 1, value, None, Some(key));
+    }
+    let mut expected = 0;
+    if std::fs::metadata(path).is_ok_and(|m| m.len() > 0) {
+        if vault::protected(path)? {
+            return Err("Choose a new file name. This file is encrypted.".into());
+        }
+        let (rev, old, _) = read(path)?;
+        expected = rev;
+        if state
+            .0
+            .lock()
+            .map_err(err)?
+            .as_ref()
+            .is_some_and(|active| active.path == path && active.rev != rev)
+        {
+            return Err("Project changed elsewhere. Save under a different name.".into());
+        }
+        safety::snapshot(&safety::root(&app)?, path, &old, true, None)
+            .map_err(|e| format!("Cannot back up before replacement: {e}"))?;
+    }
+    let revision = write_project(path, &body, Some(expected))?;
+    activate(&app, &state, path, revision, value, None, None)
 }
 #[tauri::command]
 fn save(
@@ -394,21 +677,51 @@ fn save(
 ) -> Result<Option<String>, String> {
     require_main(&window)?;
     let mut current = state.0.lock().map_err(err)?;
-    let (active, rev) = current.as_mut().ok_or("Open a project first")?;
-    if path != *active {
+    let active = current.as_mut().ok_or("Open a project first")?;
+    if active.path != path {
         return Err("Reopen the original file.".into());
     }
-    if !valid(&serde_json::from_str(&data).map_err(err)?) {
-        return Err("Invalid project. Changes were not saved.".into());
-    }
-    update(active, *rev, &data)?;
-    *rev += 1;
-    Ok(safety::root(&app)
-        .and_then(|root| safety::snapshot(&root, active, &data, false))
-        .err())
+    active.save(&safety::root(&app)?, &data)
 }
 #[tauri::command]
-async fn export_report(format: String, data: Vec<u8>) -> Result<bool, String> {
+fn close_project(window: tauri::WebviewWindow, state: tauri::State<Session>) -> Result<(), String> {
+    require_main(&window)?;
+    state.finish(window.app_handle())?;
+    for (label, child) in window.webview_windows() {
+        if label.starts_with("compare-") {
+            child.destroy().map_err(err)?;
+        }
+    }
+    *state.0.lock().map_err(err)? = None;
+    *state.1.lock().map_err(err)? = None;
+    Ok(())
+}
+async fn confirm_export(state: &Session) -> Result<bool, String> {
+    state.unlocked()?;
+    let encrypted = state
+        .0
+        .lock()
+        .map_err(err)?
+        .as_ref()
+        .is_some_and(|s| s.key.is_some());
+    if !encrypted {
+        return Ok(true);
+    }
+    Ok(rfd::AsyncMessageDialog::new()
+ .set_title("Continue without encryption?")
+ .set_description("Exports and printouts do not inherit your project passphrase. Anyone with access to the output can read it.")
+ .set_buttons(rfd::MessageButtons::OkCancel).show().await==rfd::MessageDialogResult::Ok)
+}
+#[tauri::command]
+async fn export_report(
+    state: tauri::State<'_, Session>,
+    format: String,
+    data: Vec<u8>,
+) -> Result<bool, String> {
+    if !confirm_export(&state).await? {
+        return Ok(false);
+    }
+
     match format.as_str() {
         "qdc" | "xlsx" | "docx" | "zip" | "txt" | "md" | "csv" => {
             save_export(&format, "Ote export", data).await
@@ -417,29 +730,59 @@ async fn export_report(format: String, data: Vec<u8>) -> Result<bool, String> {
     }
 }
 #[tauri::command]
-async fn export_csv(data: String) -> Result<bool, String> {
+async fn export_csv(state: tauri::State<'_, Session>, data: String) -> Result<bool, String> {
+    if !confirm_export(&state).await? {
+        return Ok(false);
+    }
+
     save_export("csv", "Ote analysis", data.into_bytes()).await
 }
 #[tauri::command]
-async fn print_document(window: tauri::WebviewWindow) -> Result<(), String> {
+async fn print_document(
+    state: tauri::State<'_, Session>,
+    window: tauri::WebviewWindow,
+) -> Result<(), String> {
+    if !confirm_export(&state).await? {
+        return Ok(());
+    }
     window.print().map_err(err)
 }
 #[tauri::command]
-async fn export_figure(format: String, data: Vec<u8>) -> Result<bool, String> {
+async fn export_figure(
+    state: tauri::State<'_, Session>,
+    format: String,
+    data: Vec<u8>,
+) -> Result<bool, String> {
+    if !confirm_export(&state).await? {
+        return Ok(false);
+    }
+
     match format.as_str() {
         "svg" | "png" => save_export(&format, "Ote figure", data).await,
         _ => Err("Unknown figure format.".into()),
     }
 }
 #[tauri::command]
-async fn export_quotations(format: String, data: Vec<u8>) -> Result<bool, String> {
+async fn export_quotations(
+    state: tauri::State<'_, Session>,
+    format: String,
+    data: Vec<u8>,
+) -> Result<bool, String> {
+    if !confirm_export(&state).await? {
+        return Ok(false);
+    }
+
     match format.as_str() {
         "docx" | "xlsx" => save_export(&format, "Ote quotations", data).await,
         _ => Err("Unknown export format.".into()),
     }
 }
 #[tauri::command]
-async fn export_qdpx(data: Vec<u8>) -> Result<bool, String> {
+async fn export_qdpx(state: tauri::State<'_, Session>, data: Vec<u8>) -> Result<bool, String> {
+    if !confirm_export(&state).await? {
+        return Ok(false);
+    }
+
     save_export("qdpx", "Ote exchange", data).await
 }
 async fn save_export(ext: &str, name: &str, data: Vec<u8>) -> Result<bool, String> {
@@ -471,6 +814,7 @@ async fn detach(
     sink: Channel<Value>,
     bridges: tauri::State<'_, Bridges>,
 ) -> Result<(), String> {
+    require_main(&window)?;
     if window.label() != "main"
         || !label.starts_with("compare-")
         || !label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
@@ -487,6 +831,8 @@ async fn detach(
     if let Err(e) =
         tauri::WebviewWindowBuilder::new(window.app_handle(), &label, tauri::WebviewUrl::default())
             .title("Ote · Compare")
+            .browser_accelerator_keys(false)
+            .general_autofill_enabled(false)
             .inner_size(510., 740.)
             .min_inner_size(370., 420.)
             .build()
@@ -517,6 +863,7 @@ fn relay(
     message: Value,
     bridges: tauri::State<Bridges>,
 ) -> Result<(), String> {
+    window.state::<Session>().unlocked()?;
     let dest = {
         let map = bridges.0.lock().map_err(err)?;
         let bridge = map.get(&label).ok_or("Comparison closed")?;
@@ -545,11 +892,98 @@ async fn comparison_window(window: tauri::WebviewWindow, action: String) -> Resu
         _ => Err("Unknown action".into()),
     }
 }
+#[derive(Default)]
+struct CloseGuard(Mutex<Option<Channel<()>>>);
+impl CloseGuard {
+    fn request(&self) -> bool {
+        let Ok(guard) = self.0.lock() else {
+            return true;
+        };
+        guard.as_ref().is_some_and(|sink| sink.send(()).is_ok())
+    }
+}
+#[tauri::command]
+fn watch_close(
+    window: tauri::WebviewWindow,
+    guard: tauri::State<CloseGuard>,
+    sink: Channel<()>,
+) -> Result<(), String> {
+    require_main(&window)?;
+    *guard.0.lock().map_err(err)? = Some(sink);
+    Ok(())
+}
+#[tauri::command]
+async fn quit_app(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, Session>,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Use the main window.".into());
+    }
+    if state.unlocked().is_err() {
+        let answer = rfd::AsyncMessageDialog::new()
+            .set_title("Quit locked project?")
+            .set_description("Unsaved drafts will be lost and no final backup will be made. Choose No to unlock and save first.")
+            .set_buttons(rfd::MessageButtons::YesNo).show().await;
+        if answer == rfd::MessageDialogResult::Yes && state.unlocked().is_err() {
+            window.app_handle().exit(0);
+        }
+        return Ok(());
+    }
+    if let Err(message) = state.finish(window.app_handle()) {
+        let result = rfd::AsyncMessageDialog::new()
+            .set_title("Quit without a final backup?")
+            .set_description(message)
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .show()
+            .await;
+        if result != rfd::MessageDialogResult::Yes {
+            return Ok(());
+        }
+    }
+    window.app_handle().exit(0);
+    Ok(())
+}
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // The predefined macOS Quit item terminates AppKit directly. Route Cmd-Q
+    // through the same close request as the red window button instead.
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(|app| {
+            use tauri::menu::{Menu, MenuItem};
+            let menu = Menu::default(app)?;
+            let items = menu.items()?;
+            let application = items[0].as_submenu_unchecked();
+            application.remove_at(application.items()?.len() - 1)?;
+            application.append(&MenuItem::with_id(
+                app,
+                "ote-quit",
+                "Quit Ote",
+                true,
+                Some("CmdOrCtrl+Q"),
+            )?)?;
+            Ok(menu)
+        })
+        .on_menu_event(|app, event| {
+            if event.id().as_ref() == "ote-quit" {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.close();
+                }
+            }
+        });
+    builder
+        .manage(CloseGuard::default())
         .manage(Session::default())
         .manage(Bridges::default())
         .on_window_event(|win, event| {
+            if win.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    if win.state::<CloseGuard>().request() {
+                        api.prevent_close();
+                    }
+                }
+            }
             if matches!(event, tauri::WindowEvent::Destroyed) && win.label().starts_with("compare-")
             {
                 if let Ok(mut map) = win.state::<Bridges>().0.lock() {
@@ -568,6 +1002,12 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             project,
+            unlock,
+            close_project,
+            lock_project,
+            resume_project,
+            watch_close,
+            quit_app,
             safety::recovery,
             export_report,
             export_csv,
@@ -581,12 +1021,39 @@ fn main() {
             join_comparison,
             comparison_window
         ])
-        .run(tauri::generate_context!())
-        .expect("Ote startup failed");
+        .build(tauri::generate_context!())
+        .expect("Ote startup failed")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+            {
+                if app.get_webview_window("main").is_some() && app.state::<CloseGuard>().request() {
+                    api.prevent_exit();
+                }
+            }
+        });
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn locked_session_cannot_save_or_backup() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("protected.ote");
+        let path = file.to_str().unwrap();
+        let key = vault::Key::new("ocean mango plum winter sample").unwrap();
+        let body = r#"{"docs":[],"codes":["Fiction"]}"#;
+        vault::create(path, &key, body).unwrap();
+        let mut active = Active::new(path, 1, Some(Arc::new(key)));
+        active.lock().unwrap();
+        assert!(active.key.is_none());
+        assert!(active.save(tmp.path(), body).is_err());
+        assert!(active.backup(tmp.path()).is_err());
+        assert!(active.finish(tmp.path()).is_err());
+        assert_eq!(active.rev, 1);
+        assert!(vault::protected(path).unwrap());
+    }
     #[test]
     fn reject_unexpected_schema() {
         let tmp = tempfile::tempdir().unwrap();

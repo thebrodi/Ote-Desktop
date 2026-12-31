@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Node, type JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -33,6 +33,7 @@ import type { Project } from "./model";
 import "./memos.css";
 
 type Props = {
+  guard: { current: ((proceed: () => void) => void) | null };
   p: Project;
   initial?: string;
   passage?: Passage;
@@ -123,13 +124,27 @@ export default function Memos(props: Props) {
   const [error, fail] = useState("");
   const [busy, lock] = useState(false);
   const submit = useRef<() => Memo>(() => selected);
-  function go(action: () => void) {
+  function go(action: () => void, keepsAttachment = false) {
     if (busy) return;
-    if (dirty.current) {
+    if (dirty.current || (insert && !keepsAttachment)) {
       confirm(false);
       ask(() => action);
     } else action();
   }
+  useLayoutEffect(() => {
+    props.guard.current = go;
+    const guard = (e: BeforeUnloadEvent) => {
+      if (dirty.current || insert) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => {
+      props.guard.current = null;
+      window.removeEventListener("beforeunload", guard);
+    };
+  });
   function choose(m: Memo, h?: Passage) {
     confirm(false);
     ask(undefined);
@@ -182,7 +197,7 @@ export default function Memos(props: Props) {
             <div className="space" />
             <button
               title="New memo"
-              onClick={() => go(() => choose(blank(), insert))}
+              onClick={() => go(() => choose(blank(), insert), true)}
             >
               <Plus />
             </button>
@@ -218,7 +233,7 @@ export default function Memos(props: Props) {
               className="memo-entry"
               aria-pressed={selected.id === m.id}
               onClick={() => {
-                if (m.id !== selected.id) go(() => choose(m, insert));
+                if (m.id !== selected.id) go(() => choose(m, insert), true);
               }}
             >
               <b>{m.title}</b>
@@ -241,7 +256,7 @@ export default function Memos(props: Props) {
                   onChange={(e) => {
                     const target =
                       list.find((m) => m.id === e.target.value) ?? blank();
-                    go(() => choose(target, insert));
+                    go(() => choose(target, insert), true);
                   }}
                 >
                   <option

@@ -1,32 +1,122 @@
 import type { Sheet, Role, Entry } from "./documents";
 import { normalize } from "./documents";
+import { decodeText, type Encoding } from "./textEncoding";
 import Papa from "papaparse";
 import { unpack, maxBytes, xmlText } from "./archive";
-export type Input = { file: File; path: string };
-export type Batch = { entries: Entry[]; sheets: Sheet[]; issues: string[] };
-function word(bytes: Uint8Array) {
-  const xml = unpack(bytes, (name) => name === "word/document.xml")[
-    "word/document.xml"
-  ];
+export type Input = { file: File; path: string; encoding?: Encoding };
+export type Batch = {
+  entries: Entry[];
+  sheets: Sheet[];
+  issues: string[];
+  retry?: Input[];
+};
+function word(bytes: Uint8Array, issues: string[], name: string) {
+  const notes = new Set<string>();
+  const note = (s: string) => notes.add(s);
+  const files = unpack(bytes, (path) => {
+    if (/^word\/(footnotes|endnotes)\.xml$/.test(path))
+      note("Footnotes and endnotes omitted.");
+    if (path === "word/comments.xml") note("Comments omitted.");
+    return path === "word/document.xml";
+  });
+  const xml = files["word/document.xml"];
   if (!xml) throw Error("Missing Word document body");
   const tree = new DOMParser().parseFromString(xmlText(xml), "application/xml");
-  if (tree.querySelector("parsererror"))
+  const ns = tree.documentElement.namespaceURI;
+  if (
+    tree.querySelector("parsererror") ||
+    !ns ||
+    ![
+      "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "http://purl.oclc.org/ooxml/wordprocessingml/main",
+    ].includes(ns)
+  )
     throw Error("Unreadable Word document");
-  return Array.from(tree.getElementsByTagNameNS("*", "p"), (p) =>
-    Array.from(p.getElementsByTagNameNS("*", "*"), (el) => {
-      switch (el.localName) {
-        case "t":
-          return el.textContent;
-        case "tab":
-          return "\t";
-        case "cr":
-        case "br":
-          return "\n";
-        default:
-          return "";
+  const body = tree.getElementsByTagNameNS(ns, "body")[0];
+  if (!body) throw Error("Missing Word document body");
+  const mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+  const revisions =
+    "Tracked changes present. Imported the revised wording, omitting deleted and moved-from text.";
+  const tokens = new Map([
+    ["tab", "\t"],
+    ["br", "\n"],
+    ["cr", "\n"],
+    ["noBreakHyphen", "\u2011"],
+    ["softHyphen", "\u00ad"],
+  ]);
+  // Visit each paragraph once. Nested text boxes have their own paragraphs.
+  function visit(el: Element, out: string[], inline: boolean, depth: number) {
+    if (depth > 256)
+      throw Error("Word document nesting exceeds the import limit");
+    const tag = el.localName;
+    if (el.namespaceURI === mc && tag === "AlternateContent") {
+      const options = Array.from(el.children);
+      const choice =
+        options.find((c) => c.localName === "Choice") ??
+        options.find((c) => c.localName === "Fallback");
+      if (choice) visit(choice, out, inline, depth + 1);
+      return;
+    }
+    if (el.namespaceURI === ns) {
+      switch (tag) {
+        case "pPr":
+        case "rPr":
+        case "tblPr":
+        case "sectPr":
+          return;
+        case "del":
+        case "moveFrom":
+          note(revisions);
+          return;
+        case "moveTo":
+        case "ins":
+          note(revisions);
+          break;
+        case "commentReference":
+        case "commentRangeStart":
+          note("Comments omitted.");
+          return;
+        case "footnoteReference":
+        case "endnoteReference":
+          note("Footnotes and endnotes omitted.");
+          return;
+        case "p": {
+          const parts: string[] = [];
+          for (const child of el.children) visit(child, parts, true, depth + 1);
+          out.push(parts.join(""));
+          return;
+        }
+        case "txbxContent": {
+          note("Text boxes included at their anchor. Check reading order.");
+          const lines: string[] = [];
+          for (const child of el.children)
+            visit(child, lines, false, depth + 1);
+          out.push(lines.join("\n"));
+          return;
+        }
       }
-    }).join(""),
-  ).join("\n");
+      if (
+        inline &&
+        el.parentElement?.namespaceURI === ns &&
+        el.parentElement.localName === "r"
+      ) {
+        if (tag === "t") {
+          out.push(el.textContent ?? "");
+          return;
+        }
+        const token = tokens.get(tag);
+        if (token !== undefined) {
+          out.push(token);
+          return;
+        }
+      }
+    }
+    for (const child of el.children) visit(child, out, inline, depth + 1);
+  }
+  const paragraphs: string[] = [];
+  visit(body, paragraphs, false, 0);
+  for (const message of notes) issues.push(name + " · " + message);
+  return paragraphs.join("\n");
 }
 async function pdf(bytes: Uint8Array, issues: string[], name: string) {
   const lib = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -90,7 +180,8 @@ export async function readFiles(inputs: Input[]): Promise<Batch> {
   const entries: Entry[] = [],
     sheets: Sheet[] = [],
     issues: string[] = [];
-  for (const { file, path } of inputs) {
+  const retry: Input[] = [];
+  for (const { file, path, encoding } of inputs) {
     const name = file.name,
       ext = name.split(".").pop()?.toLowerCase();
     const folder = normalize(path);
@@ -113,7 +204,7 @@ export async function readFiles(inputs: Input[]): Promise<Batch> {
                   Array.from(row, (v) =>
                     v instanceof Date
                       ? v.toISOString().slice(0, 10)
-                      : String(v ?? ""),
+                      : String(v ?? "").replace(/\r\n?/g, "\n"),
                   ),
                 ),
                 name + " · " + sheet,
@@ -129,14 +220,30 @@ export async function readFiles(inputs: Input[]): Promise<Batch> {
       if (!["csv", "txt", "md", "docx", "pdf", "odt"].includes(ext || ""))
         throw Error("Unsupported file type");
       const bytes = new Uint8Array(await file.arrayBuffer());
+      function plain() {
+        try {
+          const result = decodeText(bytes, encoding);
+          if (result.encoding !== "utf-8")
+            issues.push(
+              name +
+                " · Read as " +
+                result.encoding.toUpperCase() +
+                ". Check accents and punctuation in the preview.",
+            );
+          return result.text;
+        } catch (e) {
+          retry.push({ file, path });
+          throw e;
+        }
+      }
       const text = (
         ext === "odt"
           ? odt(bytes)
           : ext === "docx"
-            ? word(bytes)
+            ? word(bytes, issues, name)
             : ext === "pdf"
               ? await pdf(bytes, issues, name)
-              : new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+              : plain()
       ).replace(/\r\n?/g, "\n");
       if (ext === "csv") {
         const parsed = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });
@@ -153,7 +260,7 @@ export async function readFiles(inputs: Input[]): Promise<Batch> {
       issues.push(name + " · " + String(e));
     }
   }
-  return { entries, sheets, issues };
+  return { entries, sheets, issues, retry };
 }
 export async function dropped(items: DataTransferItem[]) {
   const inputs: Input[] = [];

@@ -1,4 +1,5 @@
-import { mapMemos, type Memo } from "./memos";
+import { changes, remap } from "./changes";
+import { nodes, mapMemos, type Memo } from "./memos";
 export type Span = { start: number; end: number };
 export type Mark = Span & ({ code: number } | { memo: string });
 export type Attribute = {
@@ -36,6 +37,19 @@ export type Project = {
   details?: import("./codebook").Details[];
 };
 export const empty: Project = { docs: [], codes: [] };
+// An assignment is a document, code and exact range. Annotations remain independent.
+export function uniqueMarks(marks: Mark[]) {
+  if (marks.length < 2) return marks;
+  const seen = new Set<string>();
+  const result = marks.filter((m) => {
+    if (!("code" in m)) return true;
+    const id = m.code + ":" + m.start + ":" + m.end;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  return result.length === marks.length ? marks : result;
+}
 export function pieces(d: Doc, extra?: Span) {
   const points = [
     ...new Set([
@@ -51,41 +65,50 @@ export function pieces(d: Doc, extra?: Span) {
     marks: d.marks.filter((m) => m.start <= points[i] && m.end >= end),
   }));
 }
-// Treat the changed middle as one replacement. Never guess where a deleted passage moved.
 export function edit(d: Doc, text: string, memos?: Memo[]) {
-  let a = 0,
-    b = d.text.length,
-    c = text.length;
-  while (a < b && a < c && d.text[a] === text[a]) a++;
-  while (b > a && c > a && d.text[b - 1] === text[c - 1]) {
-    b--;
-    c--;
+  const linkedMemo =
+    d.id &&
+    memos?.some((m) =>
+      nodes(m.body).some(
+        (n) => n.type === "evidence" && n.attrs?.target === d.id,
+      ),
+    );
+  const edits =
+    d.marks.length || d.quotations?.length || linkedMemo
+      ? changes(d.text, text)
+      : [];
+  const previews: {
+    before: string;
+    after: string;
+    kind: string;
+    start: number;
+  }[] = [];
+  function relocate<T extends Span>(m: T, kind: string) {
+    const { start, end, affected } = remap(m, edits, text);
+    if (affected)
+      previews.push({
+        before: d.text.slice(m.start, m.end),
+        after: text.slice(start, end),
+        kind,
+        start: m.start,
+      });
+    return start === m.start && end === m.end ? m : { ...m, start, end };
   }
-  const shift = c - b;
-  let affected = 0;
-  function relocate<T extends Span>(m: T) {
-    if (m.end <= a) return m;
-    if (m.start >= b)
-      return { ...m, start: m.start + shift, end: m.end + shift };
-    affected++;
-    return {
-      ...m,
-      start: Math.min(a, m.start),
-      end: Math.max(c, m.end + shift),
-    };
-  }
-  const marks = d.marks.map(relocate).filter((m) => m.end > m.start);
+  const marks = d.marks
+    .map((m) => relocate(m, "code" in m ? "Coding" : "Annotation"))
+    .filter((m) => m.end > m.start);
   // Keep the saved words even when the entire source range disappears.
-  const quotations = d.quotations?.map(relocate);
+  const quotations = d.quotations?.map((q) => relocate(q, "Quotation"));
   const linked = mapMemos(memos, (n) => {
     if (n.type !== "evidence" || !d.id || n.attrs?.target !== d.id) return n;
-    const attrs = relocate(n.attrs as Span);
+    const attrs = relocate(n.attrs as Span, "Memo quotation");
     return attrs === n.attrs ? n : { ...n, attrs };
   });
   return {
     memos: linked,
     doc: { ...d, text, marks, quotations },
-    affected,
+    affected: previews.length,
+    previews,
     removed: d.marks.length - marks.length,
   };
 }

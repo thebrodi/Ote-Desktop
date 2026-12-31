@@ -1,3 +1,4 @@
+import { uniqueMarks } from "./model";
 import { useState, useRef, useLayoutEffect, type DragEvent } from "react";
 import {
   BookOpen,
@@ -46,7 +47,7 @@ export function Codes({ p, filter, apply, save, create }: Props) {
   const counts = p.codes.map(() => ({ segments: 0, docs: 0 }));
   p.docs.forEach((doc) => {
     const seen = new Set<number>();
-    for (const m of doc.marks)
+    for (const m of uniqueMarks(doc.marks))
       if ("code" in m) {
         counts[m.code].segments++;
         seen.add(m.code);

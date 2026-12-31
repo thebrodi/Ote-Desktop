@@ -47,6 +47,7 @@ try {
   assert.equal(await page.locator(".proof").count(), 6);
   await byLabel("Analysis scope").selectOption("");
   await page.getByTitle("Export CSV").click();
+  await page.getByText(/protective apostrophe/).waitFor();
   await click("Save CSV");
   assert.match(await page.evaluate(() => window.csv), /Belonging,,7,2/);
   await click("Queries");

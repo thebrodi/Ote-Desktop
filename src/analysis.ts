@@ -1,3 +1,4 @@
+import { uniqueMarks } from "./model";
 import { groups } from "./documents";
 import type { Doc, Project, Span } from "./model";
 
@@ -38,13 +39,14 @@ export function covered(text: string, ranges: Span[]) {
   }
   return total;
 }
-// Keep one index for sequential results, without retaining a corpus of old snapshots.
-let indexedText = "";
-let breaks: number[] = [];
-export function paragraph(text: string, start: number) {
-  if (indexedText !== text) {
-    indexedText = text;
+// Index immutable documents without keeping a transcript alive after close.
+const paragraphs = new WeakMap<Doc, number[]>();
+export function paragraph(source: string | Doc, start: number) {
+  let breaks = typeof source === "string" ? undefined : paragraphs.get(source);
+  if (!breaks) {
+    const text = typeof source === "string" ? source : source.text;
     breaks = Array.from(text.matchAll(/\n(?:[ \t]*\n)*/g), (m) => m.index!);
+    if (typeof source !== "string") paragraphs.set(source, breaks);
   }
   let l = 0,
     r = breaks.length;
@@ -55,16 +57,18 @@ export function paragraph(text: string, start: number) {
   }
   return l + 1;
 }
+// Locations are per analysis snapshot. Keep paragraph bounds out of exported hits.
+const bounds = new WeakMap<Location, [number, number]>();
 export function analyse(p: Project, docs: Source[]) {
   const columns = docs.map(({ doc, j }) => {
-    const seen = new Set<string>();
+    let assignments = 0;
     const codes = p.codes.map(() => [] as Location[]);
-    for (const m of doc.marks) {
+    for (const m of uniqueMarks(doc.marks)) {
       if (!("code" in m)) continue;
-      const key = m.code + ":" + m.start + ":" + m.end;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      codes[m.code].push({ j, start: m.start, end: m.end });
+      assignments++;
+      const hit = { j, start: m.start, end: m.end };
+      bounds.set(hit, [paragraph(doc, m.start), paragraph(doc, m.end - 1)]);
+      codes[m.code].push(hit);
     }
     const length = charLength(doc.text);
     const cells = codes.map((hits) => {
@@ -73,13 +77,13 @@ export function analyse(p: Project, docs: Source[]) {
         chars = covered(doc.text, hits);
       const values: Record<Measure, number> = {
         Passages: count,
-        "Share of assignments": seen.size ? (100 * count) / seen.size : 0,
+        "Share of assignments": assignments ? (100 * count) / assignments : 0,
         Presence: count ? 1 : 0,
         "Text coverage": length ? (100 * chars) / length : 0,
       };
       return { hits, chars, values };
     });
-    return { doc, j, cells, length, assignments: seen.size };
+    return { doc, j, cells, length, assignments };
   });
   const length = columns.reduce((s, d) => s + d.length, 0);
   const rows = p.codes.map((name, k) => {
@@ -105,6 +109,7 @@ export function related(
   y: Span,
   rule: Rule,
   distance: number,
+  doc?: Doc,
 ) {
   const start = Math.max(x.start, y.start),
     end = Math.min(x.end, y.end);
@@ -117,7 +122,8 @@ export function related(
         ? x.start <= y.start && x.end >= y.end
         : rule === "Within distance"
           ? overlap || charLength(text.slice(end, start)) <= distance
-          : overlap || paragraph(text, end - 1) === paragraph(text, start);
+          : overlap ||
+            paragraph(doc ?? text, end - 1) === paragraph(doc ?? text, start);
 }
 export function pairs(
   data: Analysis,
@@ -158,7 +164,11 @@ export function pairs(
         if (rule === "Within distance" && y.start > x.end + distance * 2) break;
         if (rule === "Within distance" && x.start > y.end + distance * 2)
           continue;
-        const match = related(doc.text, x, y, rule, distance);
+        const match =
+          rule === "Same paragraph"
+            ? bounds.get(x)![0] <= bounds.get(y)![1] &&
+              bounds.get(y)![0] <= bounds.get(x)![1]
+            : related(doc.text, x, y, rule, distance);
         if (!match) continue;
         count++;
         if (collect && count > offset && hits.length < 100)

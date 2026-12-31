@@ -1,3 +1,4 @@
+import { uniqueMarks } from "./model";
 import type { Attribute, Doc, Project } from "./model";
 export const types = ["Text", "Number", "Date", "Boolean", "Category"] as const;
 export const groups = (doc: Doc) =>
@@ -8,7 +9,12 @@ export const groups = (doc: Doc) =>
 export function identify(p: Project): Project {
   return {
     ...p,
-    docs: p.docs.map((d, i) => (d.id ? d : { ...d, id: "legacy-" + i })),
+    docs: p.docs.map((d, i) => {
+      const marks = uniqueMarks(d.marks);
+      return d.id && marks === d.marks
+        ? d
+        : { ...d, marks, id: d.id || "legacy-" + i };
+    }),
   };
 }
 export function normalize(path: string) {
@@ -58,7 +64,8 @@ export function validAttribute(a: Attribute) {
 }
 export function matches(d: Doc, field: string, op: string, value: string) {
   const a = d.attributes?.find((x) => x.name === field);
-  if (!a) return false;
+  if (!a || !a.value.trim() || !validAttribute(a)) return false;
+  value = value.trim();
   if (!value) return true;
   const convert = (v: string) =>
     a.type === "Number"
@@ -67,7 +74,7 @@ export function matches(d: Doc, field: string, op: string, value: string) {
         ? /^(yes|true|1)$/i.test(v)
         : v.toLowerCase();
   if (!validAttribute({ ...a, value })) return false;
-  const x = convert(a.value),
+  const x = convert(a.value.trim()),
     y = convert(value);
   if (op === "contains") return String(x).includes(String(y));
   if (op === "≥") return x >= y;

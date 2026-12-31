@@ -13,7 +13,36 @@ function escapeXml(s: string) {
     .replaceAll(">", "&gt;");
 }
 // Every cell is literal text, including participant IDs and formula-like input.
-export function office(rows: string[][], format: "docx" | "xlsx") {
+export function office(
+  rows: string[][],
+  format: "docx" | "xlsx",
+  source?: (index: number) => string | undefined,
+) {
+  const documentColumn = rows[0].indexOf("Document");
+  for (const [i, row] of rows.entries()) {
+    for (const [k, value] of row.entries()) {
+      const match = /[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.exec(value);
+      if (!match) continue;
+      const name = i && (source?.(i) || row[documentColumn]);
+      const code = match[0]
+        .charCodeAt(0)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, "0");
+      throw Error(
+        (name ? "Document “" + name + "” · " : "") +
+          "Row " +
+          (i + 1) +
+          " · " +
+          (rows[0][k] || "Column " + (k + 1)) +
+          " · unsupported character U+" +
+          code +
+          " at position " +
+          (match.index + 1) +
+          ". Correct the source before exporting.",
+      );
+    }
+  }
   const word = format === "docx";
   const main = word ? "word/document.xml" : "xl/workbook.xml";
   const mime = "application/vnd.openxmlformats-officedocument.";

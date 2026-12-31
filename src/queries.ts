@@ -48,7 +48,7 @@ export function queryError(p: Project, q: Query) {
     if (c.kind === "Attribute") {
       if (
         !c.attribute ||
-        !c.value ||
+        !c.value.trim() ||
         !p.docs.some((d) => d.attributes?.some((a) => a.name === c.attribute))
       )
         return "Choose an attribute and enter a value.";
@@ -68,12 +68,16 @@ export function evaluate(p: Project, data: Analysis, q: Query) {
       const test = (c: Condition) => {
         let ok: boolean;
         if (c.kind === "Group") ok = groups(doc).includes(c.value);
-        else if (c.kind === "Attribute")
+        else if (c.kind === "Attribute") {
+          if (
+            !doc.attributes?.find((a) => a.name === c.attribute)?.value.trim()
+          )
+            return false;
           ok = matches(doc, c.attribute, c.op, c.value);
-        else {
+        } else {
           const rule = c.kind;
           ok = cells[p.codes.indexOf(c.value)].hits.some(
-            (y) => y !== x && related(doc.text, x, y, rule, c.distance),
+            (y) => y !== x && related(doc.text, x, y, rule, c.distance, doc),
           );
         }
         return c.negate ? !ok : ok;
