@@ -1,10 +1,18 @@
 # Ote field test and first research release
 
-## Windows preview 0.1.0
+## Windows preview 0.3.0
 
-Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. There is no project password or built-in encryption. Automatic backups and earlier revisions can retain text after you edit or remove it.
+Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. The public 0.1 preview lacks encryption. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
-On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Obtain the installer from the [official prerelease](https://github.com/thebrodi/Ote-Desktop/releases). Check its SHA-256 against the published value. If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Use the 0.3.0 test package supplied by the maintainer. Check its SHA-256 against the value supplied separately. If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+
+### Evidence to record before a study
+
+Record the build, operating system, type of data, tester, date and result. Keep the trial fictional. Run the steps below, then close and reopen an encrypted copy and restore its backup under a new name. Confirm that each prompts for its passphrase. Check that blank ages stay out of an Age ≤ 30 query and that coding counts agree across Code, Compare, Analyse and a report. Confirm that Excel line breaks survive an edit. On Windows check that browser print and reload shortcuts leave drafts intact and that earlier field values are not suggested. Record any residual test text found in the WebView2 profile.
+
+With a disposable project, verify the unencrypted original and backups are listed after making a protected copy. Restore an encrypted backup and verify its text before trying Delete and Keep latest. Check both cancel and confirm. Test an idle lock during transcript and memo edits, check detached windows disappear, then unlock and verify the drafts. Test legacy conversion only on a duplicate. Compare the edited file, undo and restored copies with the original wording.
+
+The installer is unsigned. Keep identifiable data out until independent review, platform testing and the checks below are resolved.
 
 ### A ten-minute trial
 

@@ -4,7 +4,7 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-Ote 0.1.0 is a development prototype. Use fictional data only. The [Windows x64 preview](https://github.com/thebrodi/Ote-Desktop/releases) is unsigned. Apple Silicon users can build from source. See the [installation trial and real-data readiness checklist](PILOT.md).
+**This guide covers the private Ote 0.3.0 preview. Use fictional data only.** The public repository contains the older 0.1.0 source, which stores projects and backups without encryption. There is no public 0.3.0 installer. See the [pilot checklist](PILOT.md) for testing the private preview and the [original 0.1.0 guide](https://github.com/thebrodi/Ote-Desktop/blob/f665aaf60b829410221e36211403cd3f059bdcb5/README.md) for the public source.
 
 [Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
 
@@ -12,15 +12,29 @@ Ote 0.1.0 is a development prototype. Use fictional data only. The [Windows x64 
 
 Choose **Try a fictional interview** to save a new sample project, or **New project** to start empty. Choose a name. Confirming **Replace** overwrites an existing Ote project, including its undo history. Import a UTF-8 TXT file, select a passage and click a code or create one. Select another passage to attach a memo. With no selection, click a code to retrieve its passages across documents. Click an excerpt to jump back.
 
-Turn **Edit text** on to correct a transcript in place. Switch it off to save and return to coding, or choose **Cancel** to discard the draft. Completed actions save automatically. **Undo** also restores the previous saved state immediately after reopening. **Project → Save as** creates and switches to an independent copy. Keep separate backups. The project is unencrypted and retains the preceding revision, which may contain text removed during editing.
+Turn **Edit text** on to correct a transcript in place. Switch it off to save and return to coding, or choose **Cancel** to discard the draft. Completed actions save automatically. **Undo** also restores the previous saved state immediately after reopening. **Project → Save as** creates and switches to an independent copy. Keep separate backups. The project retains the preceding revision, which may contain text removed during editing.
 
-The prototype stores JSON snapshots in SQLite with UTF-16 offsets and LF line endings. Large projects have not been tested. Make one local correction at a time. Editing treats everything between the first and last differences as one replacement, so review links after editing repeated text or several passages.
+The prototype stores JSON snapshots in SQLite with UTF-16 offsets and LF line endings. Browser tests cover 6,000 short survey answers, 200 interviews with 100 assignments each, and a single interview with 1,500 assignments. These are separate synthetic tests. Saving still sends a full project snapshot. Test a fictional project of comparable size on your computer first. Blank attributes are missing values, including in negated comparisons. Exact duplicate assignments count once per code and passage. QDPX import reports how many it combined. Ote tracks separate edits within a transcript. Check the before and after wording for each affected link, especially when wording repeats. If Ote cannot safely match a large edit, save smaller changes. Closing the window with an unsaved transcript or memo lets you save, discard or keep editing.
+
+## Passphrases in 0.3
+
+**New project** and QDPX import offer encryption first. Enter and confirm a long, unique passphrase of at least 15 characters. Try five random words. Ote checks new passphrases locally and rejects predictable choices and spaces at either end. Older files still use their original passphrase, including spaces. Keep it in an approved password manager. Ote cannot reset it. Choosing **Use unencrypted file** or starting a fictional sample creates a plain project. A closed lock beside the file name identifies an encrypted project.
+
+For a legacy or sample project choose **Project → Save encrypted copy** and give the copy a new file name. Verify it by closing and reopening it. The original, earlier backups and imported files are unchanged. Manage those separately according to your retention rules. Ote 0.1 cannot open a protected file.
+
+**Save as** keeps the current protection. **Copy with new passphrase** creates a separate project with a fresh key. Older copies still need their original passphrase. **Close project** closes detached views and drops the active key. Unlocking is required after reopening. Encrypted projects lock after five minutes of inactivity by default. Change Auto-lock in Project for this run, or choose Lock now. Enter the project passphrase to return. Ote keeps unsaved drafts in memory and hides detached comparisons. Quitting while locked discards drafts and skips the final backup. Lock the device when you step away.
+
+Ote 0.3 opens encrypted 0.2 projects. The first saved change upgrades the file to format 3, which older builds cannot open. Use Save as before editing to keep the 0.2 original. New encrypted files, backups and restored copies receive separate authenticated file IDs. If Ote reports an older revision or a changed identity, stop and check the file against your independent backups.
+
+The project contents, preceding revision and new backups of encrypted projects are encrypted. File names, local paths, timestamps, file sizes, the backup catalog, exports, archives and printouts remain outside this protection. Use neutral file names. See [the security notes](SECURITY.md) for the format and limits.
 
 ## Saving and recovery
 
 Open **Project → Recent & backups** or choose **Recent & backups** on the start screen. Choose a recent path to reopen it. Use **Choose folder** to store future backups somewhere else. Make sure that location is writable and private. Older copies stay in their original folders.
 
-Completed actions save to the working file. The first change makes an independent backup if there has been no copy at this path in the last five minutes. Subsequent copies are triggered by changes after that interval. **Back up now** saves the current committed state immediately. Finish text edits and memo drafts first. Ote also backs up an existing project before replacing it. There is no automatic expiration.
+Completed actions save to the working file. Ote backs up the original project before the first change of each session. If that backup fails, the change cannot be saved. Further changes trigger backups at five-minute intervals. Ote also backs up changed projects when you close them or switch projects. **Back up now** saves the current committed state immediately. Finish text edits and memo drafts first. Ote also backs up an existing project before replacing it. There is no automatic expiration.
+
+After Save encrypted copy, review the original path and the recorded backups. Verify the encrypted project and a restored backup before deleting anything. In Recent & backups, choose a project and use Keep latest to preview a one-time cleanup of available backups. Check the listed paths before confirming. You can also delete a single backup. Removing files does not guarantee secure erasure. Manage the original, exports and any synced or unlisted copies separately.
 
 Choose **Restore copy** by date and original path. Give the recovered project a fresh name in the save dialog. Check a document, its highlighted passages and its memos before continuing. If the list is unavailable, choose **Open project** and open the backup .ote directly, then use **Save as**. Opening a backup directly allows changes to that copy.
 
@@ -44,7 +58,7 @@ The archive limit is 64 MiB compressed and 64 MiB expanded with up to 10,000 fil
 
 In **Code**, click **Import** or drop files or a folder into an open project. Review the extracted text and any import notes, check the selected documents, then click **Import selected**. The batch is a single undo step. Folder structure is retained. Identical trimmed text for the same participant is unchecked by default. Review short or repeated answers before accepting the selection.
 
-Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. Word formatting, comments and embedded objects are not preserved. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
+Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word files, Ote imports the revised text and places text boxes at their anchors. Check reading order in the preview and read the import notes. Formatting, comments, footnotes, endnotes and embedded objects are omitted. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
 
 For spreadsheets, use the first row for headings. Map columns to a participant ID, document name, group, answers and typed attributes. **Create documents from answers** creates one document per nonempty response row. The optional question codes apply only to answer text. **Update existing attributes** matches exact document names when mapped, otherwise participant IDs across interviews. Check replacements in the preview. Store identifiers with leading zeros as text.
 
@@ -130,7 +144,7 @@ For a separate codebook, choose **Codebook → QDC**. The full hierarchy, defini
 
 ## Privacy and troubleshooting
 
-Use fictional data during the preview. Projects and backups are unencrypted. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
+Use fictional data during the preview. Projects without a passphrase and their backups are readable without unlocking. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
 
 - **Project changed elsewhere.** Use Save as with a new filename to keep your version. Reopen the other file separately to compare. Ote does not merge concurrent changes.
 - **Backup failed.** Check free space and write permissions, choose a local folder and try Back up now. A saved working project can still lack a backup.
@@ -141,9 +155,9 @@ Use fictional data during the preview. Projects and backups are unencrypted. Rec
 
 ## Development
 
-With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+Check the version in `package.json` before building. The tests below use the 0.3.0 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
 
-Run `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml`. Run `npm run build` then `node tests/workflow.mjs`, `node tests/library.mjs`, `node tests/compare.mjs`, `node tests/analysis.mjs`, `node tests/quotations.mjs`, `node tests/memos.mjs`, `node tests/figures.mjs` `node tests/qdpx.mjs` and `node tests/recovery.mjs` for Chrome interface tests with simulated native commands.
+Run `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml`. Run `npm run build` then `node tests/workflow.mjs`, `node tests/library.mjs`, `node tests/large-project.mjs`, `node tests/protection.mjs`, `node tests/compare.mjs`, `node tests/analysis.mjs`, `node tests/quotations.mjs`, `node tests/memos.mjs`, `node tests/draft-safety.mjs`, `node tests/figures.mjs`, `node tests/qdpx.mjs`, `node tests/recovery.mjs` and `node tests/encryption.mjs` for Chrome interface tests with simulated native commands.
 
 For schema validation, set `REFI_XSD` to the local path of the [Project 1.0 schema](https://github.com/openqda/refi-tools/blob/main/docs/schemas/project/v1.0/Project.xsd) and run `node tests/qdpx.mjs` with `xmllint` installed.
 

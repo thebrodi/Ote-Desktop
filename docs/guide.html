@@ -7,7 +7,7 @@
       name="description"
       content="Ote is a free, open-source desktop application for coding interviews, comparing passages and writing research memos offline."
     />
-    <title>User guide · Ote</title>
+    <title>User guide · Ote 0.3.0</title>
     <link rel="icon" href="assets/ote.svg" />
     <link rel="stylesheet" href="site.css" />
     <script defer src="site.js"></script>
@@ -30,6 +30,7 @@
           placeholder="Search the guide"
         /><a href="#setup">Setup</a
         ><a href="#try-the-prototype">Try the prototype</a
+        ><a href="#passphrases">Passphrases</a
         ><a href="#saving-and-recovery">Saving and recovery</a
         ><a href="#refi-qda-project-exchange">REFI-QDA Project exchange</a
         ><a href="#documents-and-imports">Documents and imports</a
@@ -44,29 +45,38 @@
         ><a href="#development">Development</a>
       </aside>
       <article>
-        <h1>Ote user guide</h1>
+        <h1>Ote 0.3.0 user guide</h1>
         <p hidden id="empty">No sections found. Try “codes” or “backup”.</p>
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            <strong>Use fictional data only.</strong> The preview saves projects
-            and backups without encryption.
+            <strong>Use fictional data only.</strong> Ote 0.3.0 is a private
+            preview for Windows x64 and Apple Silicon Macs. There is no public
+            0.3.0 download. The
+            <a href="https://github.com/thebrodi/Ote-Desktop">public source</a>
+            is version 0.1.0, which saves projects and backups without
+            encryption.
+          </p>
+          <p>
+            In 0.3.0 you can
+            <a href="#passphrases">encrypt and lock a project</a> and
+            <a href="#saving-and-recovery">review older backups</a>. If you need
+            to keep an encrypted 0.2 file compatible with that version, choose
+            <strong>Save as</strong> before editing. The first saved change
+            upgrades the file.
           </p>
           <h3>Windows x64</h3>
           <p>
             Check Settings → System → About for an x64 system. Use a supported
-            Windows version with Microsoft Edge WebView2 Runtime. Download the
-            <a href="https://github.com/thebrodi/Ote-Desktop/releases"
-              >Windows preview</a
-            >
-            and compare the MSI file’s SHA-256 with the value on the release
-            page.
+            Windows version with Microsoft Edge WebView2 Runtime. If you have
+            the 0.3.0 test package, extract the ZIP, read START-HERE.txt and
+            compare the MSI file’s SHA-256 with the value supplied separately by
+            the maintainer.
           </p>
           <p>
-            If no MSI is listed, the preview is awaiting Windows checks. The
-            preview is unsigned. If your university manages the computer, check
-            with IT before installing. If Windows blocks the installer, leave
-            security settings on and ask IT for help. Once authorised,
+            The preview is unsigned. If your university manages the computer,
+            check with IT before installing. If Windows blocks the installer,
+            leave security settings on and ask IT for help. Once authorised,
             double-click the MSI and follow the prompts. Open Ote from Start.
           </p>
           <p>
@@ -77,19 +87,12 @@
             >. To uninstall, use Settings → Apps → Installed apps. Projects and
             backups remain on disk.
           </p>
-          <h3>Build from source on Apple Silicon</h3>
+          <h3>Apple Silicon Macs</h3>
           <p>
-            Install Node.js 22, Rust and the
-            <a href="https://v2.tauri.app/start/prerequisites/"
-              >Tauri 2 prerequisites</a
-            >
-            for macOS. Download the
-            <a href="https://github.com/thebrodi/Ote-Desktop">source</a> and
-            open Terminal in its folder. Run <code>npm ci</code> and then
-            <code>npm run tauri dev</code>. For a standalone local build, run
-            <code>npm run tauri build -- --bundles app</code>. Open Ote.app
-            under src-tauri/target/release/bundle/macos. Initial setup downloads
-            dependencies. Research workflows run offline.
+            If you received the 0.3.0 test build, open Ote.app on an approved
+            device. If macOS blocks it, leave security settings enabled and
+            check with your administrator. Building the public source produces
+            the older preview.
           </p>
         </section>
         <section id="try-the-prototype">
@@ -111,16 +114,65 @@
             automatically. <strong>Undo</strong> also restores the previous
             saved state immediately after reopening.
             <strong>Project → Save as</strong> creates and switches to an
-            independent copy. Keep separate backups. The project is unencrypted
-            and retains the preceding revision, which may contain text removed
-            during editing.
+            independent copy. Keep separate backups. The project retains the
+            preceding revision, which may contain text removed during editing.
           </p>
           <p>
             The prototype stores JSON snapshots in SQLite with UTF-16 offsets
-            and LF line endings. Large projects have not been tested. Make one
-            local correction at a time. Editing treats everything between the
-            first and last differences as one replacement, so review links after
-            editing repeated text or several passages.
+            and LF line endings. Browser tests cover 6,000 short survey answers,
+            200 interviews with 100 assignments each, and a single interview
+            with 1,500 assignments. These are separate synthetic tests. Saving
+            still sends a full project snapshot. Test a fictional project of
+            comparable size on your computer first. Blank attributes are missing
+            values, including in negated comparisons. Exact duplicate
+            assignments count once per code and passage. QDPX import reports how
+            many it combined. Ote tracks separate edits within a transcript.
+            Check the before and after wording for each affected link,
+            especially when wording repeats. If Ote cannot safely match a large
+            edit, save smaller changes. Closing the window with an unsaved
+            transcript or memo lets you save, discard or keep editing.
+          </p>
+        </section>
+        <section id="passphrases">
+          <h2>Passphrases</h2>
+          <p>
+            Choose <strong>New project</strong> or import a QDPX file. Enter and
+            confirm a unique passphrase of at least 15 characters. Try five
+            random words. Ote checks new passphrases locally and rejects
+            predictable choices and spaces at either end. Older files still use
+            their original passphrase, including spaces. Save it in an approved
+            password manager. <strong>There is no password reset.</strong> The
+            closed lock beside your file name identifies a protected project.
+            Fictional samples and projects created with
+            <strong>Use unencrypted file</strong> remain unencrypted.
+          </p>
+          <p>
+            For an existing project choose
+            <strong>Project → Save encrypted copy</strong> and use a new name.
+            Close and reopen the new file to check it. Ote leaves earlier files
+            and backups unchanged. <strong>Save as</strong> keeps the current
+            protection. <strong>Copy with new passphrase</strong> creates an
+            independent key. Older backups require their original passphrase.
+          </p>
+          <p>
+            The project contents, previous revision and new backups of protected
+            projects are encrypted. File names, paths, the backup catalog,
+            exports, archives and printed material remain readable. Choose
+            neutral names. Use <strong>Project → Close project</strong> to end
+            the session. Encrypted projects lock after five minutes of
+            inactivity by default. Change Auto-lock in Project for this run, or
+            choose Lock now. Enter the project passphrase to return. Ote keeps
+            unsaved drafts in memory and hides detached comparisons. Quitting
+            while locked discards drafts and skips the final backup. Lock the
+            device when you step away.
+          </p>
+          <p>
+            Ote 0.3 opens encrypted 0.2 projects. The first saved change
+            upgrades the file to format 3, which older builds cannot open. Use
+            Save as before editing to keep the 0.2 original. New encrypted
+            files, backups and restored copies receive separate authenticated
+            file IDs. If Ote reports an older revision or a changed identity,
+            stop and check the file against your independent backups.
           </p>
         </section>
         <section id="saving-and-recovery">
@@ -133,13 +185,25 @@
             writable and private. Older copies stay in their original folders.
           </p>
           <p>
-            Completed actions save to the working file. The first change makes
-            an independent backup if there has been no copy at this path in the
-            last five minutes. Subsequent copies are triggered by changes after
-            that interval. <strong>Back up now</strong> saves the current
-            committed state immediately. Finish text edits and memo drafts
-            first. Ote also backs up an existing project before replacing it.
-            There is no automatic expiration.
+            Completed actions save to the working file. Ote backs up the
+            original project before the first change of each session. If that
+            backup fails, the change cannot be saved. Further changes trigger
+            backups at five-minute intervals. Ote also backs up changed projects
+            when you close them or switch projects.
+            <strong>Back up now</strong> saves the current committed state
+            immediately. Finish text edits and memo drafts first. Ote also backs
+            up an existing project before replacing it. There is no automatic
+            expiration.
+          </p>
+          <p>
+            After Save encrypted copy, review the original path and the recorded
+            backups. Verify the encrypted project and a restored backup before
+            deleting anything. In Recent & backups, choose a project and use
+            Keep latest to preview a one-time cleanup of available backups.
+            Check the listed paths before confirming. You can also delete a
+            single backup. Removing files does not guarantee secure erasure.
+            Manage the original, exports and any synced or unlisted copies
+            separately.
           </p>
           <p>
             Choose <strong>Restore copy</strong> by date and original path. Give
@@ -246,10 +310,12 @@
           </p>
           <p>
             Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text
-            (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. Word
-            formatting, comments and embedded objects are not preserved. PDF
-            reading order and line breaks depend on the source. Scans require
-            external OCR. Keep original files separately.
+            (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word
+            files, Ote imports the revised text and places text boxes at their
+            anchors. Check reading order in the preview and read the import
+            notes. Formatting, comments, footnotes, endnotes and embedded
+            objects are omitted. PDF reading order and line breaks depend on the
+            source. Scans require external OCR. Keep original files separately.
           </p>
           <p>
             For spreadsheets, use the first row for headings. Map columns to a
@@ -551,12 +617,12 @@
         <section id="privacy-and-troubleshooting">
           <h2>Privacy and troubleshooting</h2>
           <p>
-            Use fictional data during the preview. Projects and backups are
-            unencrypted. Recent paths and backup references are stored in
-            recovery.sqlite in Ote’s local application data folder. Removing a
-            name from a transcript can leave it in earlier revisions, backups,
-            quotations, memos or exports. Review these separately. Keep project
-            files outside Git and cloud folders. See
+            Use fictional data during the preview. Plain projects and their
+            backups are unencrypted. Recent paths and backup references are
+            stored in recovery.sqlite in Ote’s local application data folder.
+            Removing a name from a transcript can leave it in earlier revisions,
+            backups, quotations, memos or exports. Review these separately. Keep
+            project files outside Git and cloud folders. See
             <a
               href="https://github.com/thebrodi/Ote-Desktop/blob/main/SECURITY.md"
               >security and privacy</a
@@ -599,7 +665,9 @@
         <section id="development">
           <h2>Development</h2>
           <p>
-            With Node 22, Rust and Tauri 2 platform prerequisites installed, run
+            Check the version in <code>package.json</code> before building. The
+            0.3.0 tests require the matching source snapshot. With Node 22, Rust
+            and Tauri 2 platform prerequisites installed, run
             <code>npm ci</code> then <code>npm run tauri dev</code>. For a macOS
             application run <code>npm run tauri build -- --bundles app</code>.
           </p>
@@ -613,7 +681,11 @@
             <code>node tests/analysis.mjs</code>,
             <code>node tests/quotations.mjs</code>,
             <code>node tests/memos.mjs</code>,
-            <code>node tests/figures.mjs</code>
+            <code>node tests/figures.mjs</code>,
+            <code>node tests/large-project.mjs</code>,
+            <code>node tests/protection.mjs</code>,
+            <code>node tests/draft-safety.mjs</code>,
+            <code>node tests/encryption.mjs</code>,
             <code>node tests/qdpx.mjs</code> and
             <code>node tests/recovery.mjs</code> for Chrome interface tests with
             simulated native commands.
@@ -632,7 +704,7 @@
       </article>
     </main>
     <footer>
-      <span>Ote 0.1 · Development preview · GPL-3.0</span
+      <span>Ote 0.3.0 · Development preview · GPL-3.0</span
       ><a href="guide.html#privacy-and-troubleshooting"
         >Privacy &amp; troubleshooting</a
       >
