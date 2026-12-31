@@ -4,7 +4,7 @@
 
 Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
-On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the ZIP’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the installer’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
 ### Evidence to record before a study
 

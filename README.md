@@ -6,9 +6,11 @@ Ote is being designed for researchers who work with interviews, field notes and 
 
 **Ote 0.4.0 is a pre-release. Use fictional data only.** The Windows installer is unsigned and the Mac app has not been notarised. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0) and follow the [pilot checklist](PILOT.md).
 
-[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.zip) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.zip)
+[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.msi) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.dmg)
 
 [Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
+
+Ote works offline and never checks for updates. Download new versions manually from [GitHub Releases](https://github.com/thebrodi/Ote-Desktop/releases). Back up your projects and close Ote before installing a new version.
 
 ## Offline coding with colleagues
 

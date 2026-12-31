@@ -27,9 +27,9 @@ try {
       );
     };
     await open("index.html");
-    const downloads = ["Windows-x64", "macOS-arm64"].map(
+    const downloads = ["Windows-x64.msi", "macOS-arm64.dmg"].map(
       (platform) =>
-        `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-${platform}.zip`,
+        `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-${platform}`,
     );
     assert.deepEqual(
       await page
@@ -51,6 +51,14 @@ try {
     assert.equal(
       await page.locator("#offline-coding a").getAttribute("href"),
       `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-coding-example.zip`,
+    );
+    assert.equal(
+      await page
+        .locator(
+          '#setup a[href="https://github.com/thebrodi/Ote-Desktop/releases"]',
+        )
+        .count(),
+      1,
     );
     await page.getByRole("searchbox").fill("Share for coding");
     assert(await page.locator("#offline-coding").isVisible());

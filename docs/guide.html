@@ -52,7 +52,7 @@
           <h2>Setup</h2>
           <p>
             <strong>Use fictional data only.</strong> Ote 0.4.0 is a public
-            pre-release. Before extracting either ZIP, compare its SHA-256 with
+            pre-release. Before opening your download, compare its SHA-256 with
             the checksums on the
             <a
               href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0"
@@ -72,9 +72,9 @@
             Check Settings → System → About for an x64 system. Use a supported
             Windows version with Microsoft Edge WebView2 Runtime.
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.zip"
-              >Download Ote for Windows x64</a
-            >, extract the ZIP and read START-HERE.txt.
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.msi"
+              >Download Ote for Windows x64 (MSI)</a
+            >.
           </p>
           <p>
             The preview is unsigned. If your university manages the computer,
@@ -93,13 +93,34 @@
           <h3>Apple Silicon Macs</h3>
           <p>
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.zip"
-              >Download Ote for Apple Silicon</a
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.dmg"
+              >Download Ote for Apple Silicon (DMG)</a
+            >. On an approved M-series Mac, open the disk image, drag Ote to
+            Applications, then eject the disk image. Open Ote from Applications.
+            This build uses an ad hoc signature and has not been notarised by
+            Apple. If macOS blocks it, leave security settings enabled and check
+            with your administrator.
+          </p>
+          <h3 id="manual-updates">Manual updates</h3>
+          <p>
+            Ote works offline and does not check for updates. To look for a new
+            version, open
+            <a href="https://github.com/thebrodi/Ote-Desktop/releases"
+              >GitHub Releases</a
             >
-            and unzip it. The app uses an ad hoc signature and has not been
-            notarised by Apple. On an approved Mac, move Ote.app to Applications
-            and open it. If macOS blocks it, leave security settings enabled and
-            check with your administrator. This build requires an M-series Mac.
+            in your browser. Read the release notes, including any file
+            compatibility changes.
+          </p>
+          <p>
+            Back up your projects and close Ote. Download the new MSI or DMG,
+            verify its checksum and follow the installation steps above. On Mac,
+            replace the previous app when prompted. Keep your backups until you
+            have checked your projects in the new version.
+          </p>
+          <p>
+            The original ZIPs are also available on GitHub. The Windows ZIP
+            includes the MSI and an offline guide. The Mac ZIP contains the same
+            app as the disk image.
           </p>
         </section>
         <section id="try-the-prototype">
