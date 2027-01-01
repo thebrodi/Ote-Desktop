@@ -28,7 +28,8 @@
           type="search"
           aria-label="Search guide"
           placeholder="Search the guide"
-        /><a href="#setup">Setup</a><a href="#try-the-prototype">Try Ote</a
+        /><a href="#setup">Setup</a><a href="#research-data">Research data</a
+        ><a href="#try-the-prototype">Try Ote</a
         ><a href="#passphrases">Passphrases</a
         ><a href="#saving-and-recovery">Saving and recovery</a
         ><a href="#refi-qda-project-exchange">REFI-QDA Project exchange</a
@@ -50,16 +51,18 @@
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            <strong>Use fictional data only.</strong> Ote 0.4.1 is a release
-            candidate. Before opening your download, compare its SHA-256 with
-            the checksums on the
+            Ote 0.4.1 is a release candidate. Before opening your download,
+            compare its SHA-256 with the checksums on the
             <a
               href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1"
               >GitHub release page</a
             >. If they differ, stop.
           </p>
           <p>
-            You can <a href="#offline-coding">share a coding copy</a>,
+            Starting a study?
+            <a href="#research-data">Protect your research data</a>
+            before importing interviews. You can
+            <a href="#offline-coding">share a coding copy</a>,
             <a href="#passphrases">encrypt and lock a project</a> and
             <a href="#saving-and-recovery">review older backups</a>. If you need
             to keep an encrypted 0.2 file compatible with that version, choose
@@ -130,6 +133,45 @@
             ZIP packages are also available on GitHub. The Windows ZIP includes
             the MSI and an offline guide. The Mac ZIP contains the same app as
             the disk image.
+          </p>
+        </section>
+        <section id="research-data">
+          <h2>Working with research data</h2>
+          <p>
+            Start with a small set of non-sensitive public sources or fully
+            anonymised interviews that your study permits you to use. Check
+            whether details such as a job title, a town or an unusual event
+            could identify someone even after you replace their name.
+          </p>
+          <ol>
+            <li>
+              Choose <strong>New project</strong> and set a
+              <a href="#passphrases">passphrase</a> before importing. Keep the
+              original transcripts separately and use neutral file names.
+            </li>
+            <li>
+              Check the imported wording and coded passages. Open
+              <strong>Recent &amp; backups</strong>, choose
+              <strong>Back up now</strong>, then
+              <a href="#saving-and-recovery">restore the backup</a> under a new
+              name and check that it opens with your passphrase.
+            </li>
+            <li>
+              Review exports before sharing. Ote leaves reports and archives
+              unencrypted. For <a href="#offline-coding">offline coding</a>,
+              protect each copy and send its passphrase separately.
+            </li>
+          </ol>
+          <p>
+            For confidential or potentially identifiable interviews, including
+            pseudonymised transcripts, review the
+            <a
+              href="https://github.com/thebrodi/Ote-Desktop/blob/main/PILOT.md#first-use-with-real-data"
+              >study checklist</a
+            >
+            first. Check device protection, access, backup locations and
+            retention against your study’s requirements. An independent security
+            review of this release is still pending.
           </p>
         </section>
         <section id="try-the-prototype">
@@ -879,12 +921,13 @@
             devices.
           </p>
           <p>
-            Use fictional data during the preview. Plain projects and their
-            backups are unencrypted. Recent paths and backup references are
-            stored in recovery.sqlite in Ote’s local application data folder.
-            Removing a name from a transcript can leave it in earlier revisions,
-            backups, quotations, memos or exports. Review these separately. Keep
-            project files outside Git and cloud folders. See
+            <a href="#research-data">Protect your research data</a> before
+            importing. Plain projects and their backups are unencrypted. Recent
+            paths and backup references are stored in recovery.sqlite in Ote’s
+            local application data folder. Removing a name from a transcript can
+            leave it in earlier revisions, backups, quotations, memos or
+            exports. Review these separately. Keep project files outside Git and
+            cloud folders. See
             <a
               href="https://github.com/thebrodi/Ote-Desktop/blob/main/SECURITY.md"
               >security and privacy</a

@@ -4,7 +4,9 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-**Ote 0.4.1 is a release candidate. Use fictional data only.** The Windows installer is unsigned. The Mac app is signed locally and has no Apple notarisation. Your system may block installation. Keep security settings enabled. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1) and follow the [pilot checklist](PILOT.md).
+**Ote 0.4.1 is a release candidate.** For a first study, start with a small set of non-sensitive public sources or fully anonymised interviews. [Protect your research data](https://thebrodi.github.io/Ote-Desktop/guide.html#research-data) before importing.
+
+The Windows installer is unsigned. The Mac app is signed locally and has no Apple notarisation. Your system may block installation. Keep security settings enabled. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1) and follow the [pilot checklist](PILOT.md).
 
 [Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-Windows-x64.msi) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-macOS-arm64.dmg)
 
@@ -185,7 +187,7 @@ For a separate codebook, choose **Codebook → QDC**. The full hierarchy, defini
 
 ## Privacy and troubleshooting
 
-Use fictional data during the preview. Projects without a passphrase and their backups are readable without unlocking. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
+Projects without a passphrase and their backups are readable without unlocking. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
 
 - **Project already open.** Use one window to edit a file. Ote warns when another instance using the same local Ote profile has it open. Use separate files for independent work. Other computers and earlier versions can go undetected.
 - **Different encrypted file at a known path.** Check that the replacement is the project you intended to open. Ote warns once per replacement. It continues to check for older revisions of each file.

@@ -1,6 +1,6 @@
 # Ote security and privacy
 
-Ote 0.4.1 is a release candidate. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+Ote 0.4.1 is a release candidate. Start with non-sensitive public sources or fully anonymised interviews permitted by your study. Before handling confidential or potentially identifiable interviews, review the [study checklist](PILOT.md#first-use-with-real-data). Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
 
 ## Offline coding in Ote 0.4.1
 
@@ -37,7 +37,7 @@ Legacy format 2 remains readable. On the first saved change Ote makes a protecte
 
 The idle timer runs in the main WebView and rechecks elapsed time on focus, visibility changes and input. Background suspension can delay locking. Use the operating system screen lock as well. On lock the native session drops its active key and retains a sealed empty snapshot at reserved revision zero to verify the passphrase on return. No draft is written for this purpose. The UI obscures the workspace and hides comparison windows. Unlocked content and drafts remain in WebView memory. This protects the interface from casual access and cannot protect against someone with control of the running process.
 
-Native key buffers are zeroized on drop. Closing the project also reloads the document interface. This cannot guarantee erasure of all in-memory copies, WebView data, swap or system snapshots. Protect the running session and device. An independent review of the format, key lifecycle and real-world recovery is still pending. Test with fictional material only.
+Native key buffers are zeroized on drop. Closing the project also reloads the document interface. This cannot guarantee erasure of all in-memory copies, WebView data, swap or system snapshots. Protect the running session and device. An independent review of the format, key lifecycle and real-world recovery is still pending.
 
 ## Backup cleanup
 

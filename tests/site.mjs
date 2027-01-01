@@ -18,6 +18,10 @@ try {
       await page.goto(new URL("../docs/" + filename, import.meta.url).href);
       await page.evaluate(() => document.fonts.ready);
       assert((await page.title()).includes(version));
+      assert.doesNotMatch(
+        await page.locator("body").innerText(),
+        /fictional\s+(?:data|material)\s+(?:only|during the preview)/i,
+      );
       assert(
         (await page.locator("footer").innerText()).includes("Ote " + version),
       );
@@ -39,8 +43,11 @@ try {
         .getAttribute("href"),
       `https://github.com/thebrodi/Ote-Desktop/releases/tag/v${version}`,
     );
-    assert(
-      await page.getByText("Fictional data only", { exact: true }).isVisible(),
+    assert.equal(
+      await page
+        .getByRole("link", { name: "Protect your research data" })
+        .getAttribute("href"),
+      "guide.html#research-data",
     );
     const downloads = ["Windows-x64.msi", "macOS-arm64.dmg"].map(
       (platform) =>
@@ -63,6 +70,16 @@ try {
       await page.locator("figure img").evaluate((img) => img.decode());
     }
     await open("guide.html");
+    const research = page.locator("#research-data");
+    assert.match(await research.innerText(), /fully anonymised/i);
+    assert.equal(await research.locator('a[href="#passphrases"]').count(), 1);
+    assert.equal(
+      await research.locator('a[href="#saving-and-recovery"]').count(),
+      1,
+    );
+    await page.getByRole("searchbox").fill("pseudonymised");
+    assert(await research.isVisible());
+    await page.getByRole("searchbox").clear();
     assert.equal(
       await page
         .locator("#offline-coding a[href$='.zip']")

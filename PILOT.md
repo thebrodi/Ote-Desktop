@@ -1,8 +1,10 @@
 # Ote field test and first research release
 
-## Windows release candidate 0.4.1
+## Starting a study with Ote 0.4.1
 
-Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
+For a small pilot, start with non-sensitive public sources or fully anonymised interviews that your study permits you to use. Choose **New project** and set a passphrase before importing. Verify the wording and coding after restoring a backup. For confidential or potentially identifiable material, see [First use with real data](#first-use-with-real-data).
+
+Use the fictional interviews for the installation and recovery tests below. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
 On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the installer’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
