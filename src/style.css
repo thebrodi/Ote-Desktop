@@ -386,6 +386,10 @@ header[inert] button {
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
+.link-changes .adjust-link {
+  float: right;
+  margin-left: 8px;
+}
 .list-pages {
   display: flex;
   align-items: center;

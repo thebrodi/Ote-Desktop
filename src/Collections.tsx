@@ -244,6 +244,11 @@ export function Collections({
           </button>
         </div>
         {error && <div role="alert">{error}</div>}
+        {p.assignment && !preview && (
+          <small>
+            Saved quotations stay in this copy. Import coding leaves them out.
+          </small>
+        )}
         {draft ? (
           <form
             onSubmit={(e) => {

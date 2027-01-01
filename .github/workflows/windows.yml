@@ -27,12 +27,18 @@ jobs:
       - if: runner.os == 'macOS'
         run: |
           npm run tauri build -- --bundles app
-          ditto -c -k --keepParent src-tauri/target/release/bundle/macos/Ote.app Ote.zip
+          bash scripts/package-macos.sh
       - if: runner.os == 'macOS'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: macos-arm64
           path: Ote.zip
+          if-no-files-found: error
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-arm64-dmg
+          path: Ote.dmg
           if-no-files-found: error
       - if: runner.os == 'Windows'
         run: npm run tauri build -- --bundles msi

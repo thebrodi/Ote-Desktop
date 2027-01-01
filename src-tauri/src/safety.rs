@@ -1,10 +1,12 @@
 use super::*;
+use std::collections::{BTreeSet, HashSet};
 
 fn catalog(root: &Path) -> Result<Connection, String> {
     std::fs::create_dir_all(root).map_err(err)?;
     let db = Connection::open(root.join("recovery.sqlite")).map_err(err)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS recent(path TEXT UNIQUE);
  CREATE TABLE IF NOT EXISTS snapshots(path TEXT,file TEXT UNIQUE,created INTEGER DEFAULT(unixepoch()));
+ CREATE TABLE IF NOT EXISTS backup_folders(folder TEXT PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS known_files(path TEXT PRIMARY KEY,identity BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS revisions(identity BLOB PRIMARY KEY,highest INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,folder TEXT);").map_err(err)?;
@@ -54,22 +56,23 @@ pub(super) fn observe(
         )
         .map_err(err)?;
     tx.execute(
-        "INSERT OR IGNORE INTO known_files VALUES(?,?)",
+        "INSERT INTO known_files(path,identity) VALUES(?,?)
+         ON CONFLICT(path) DO UPDATE SET identity=excluded.identity WHERE identity<>excluded.identity",
         params![path, id.as_slice()],
     )
     .map_err(err)?;
     tx.execute("INSERT INTO revisions VALUES(?,?) ON CONFLICT(identity) DO UPDATE SET highest=max(highest,excluded.highest)",params![id.as_slice(),revision]).map_err(err)?;
     tx.commit().map_err(err)?;
-    Ok(if changed {
-        Some("Different encrypted file at a known path. Verify the source before editing.".into())
-    } else if older {
-        Some(
-            "An older revision of this project was opened. Check your backups before editing."
-                .into(),
-        )
-    } else {
-        None
-    })
+    let mut notices = Vec::new();
+    if changed {
+        notices.push("Different encrypted file at a known path. Verify the source before editing.");
+    }
+    if older {
+        notices.push(
+            "An older revision of this project was opened. Check your backups before editing.",
+        );
+    }
+    Ok((!notices.is_empty()).then(|| notices.join(" ")))
 }
 pub(super) fn snapshot(
     root: &Path,
@@ -113,25 +116,123 @@ pub(super) fn snapshot(
         initialize_plain(file.path(), data)?;
     }
     file.as_file().sync_all().map_err(err)?;
-    file.keep().map_err(err)?;
+    // Keep ownership until registration succeeds. A normal catalogue failure
+    // drops the temporary file. An abrupt exit is covered by the scan below.
     db.execute(
         "INSERT INTO snapshots(path,file) VALUES(?,?)",
         params![path, name],
     )
     .map_err(err)?;
+    file.keep().map_err(err)?;
     Ok(())
+}
+fn backup_name(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_prefix("Ote-"))
+        .and_then(|n| n.strip_suffix(".ote"))
+        .is_some_and(|id| id.len() == 6 && id.bytes().all(|c| c.is_ascii_alphanumeric()))
+}
+fn backup_candidate(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    backup_name(path)
+        || ["-journal", "-wal", "-shm"].iter().any(|suffix| {
+            name.strip_suffix(suffix)
+                .is_some_and(|s| backup_name(Path::new(s)))
+        })
+}
+
+fn choose_folder(db: &mut Connection, root: &Path, next: &Path) -> Result<(), String> {
+    let tx = db.transaction().map_err(err)?;
+    let old = folder(&tx, root)?;
+    // A folder may have only an interrupted backup and no snapshots row.
+    for path in [old.as_path(), next] {
+        tx.execute(
+            "INSERT OR IGNORE INTO backup_folders VALUES(?)",
+            [path.to_str().ok_or("Unsupported folder")?],
+        )
+        .map_err(err)?;
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO settings VALUES(1,?)",
+        [next.to_str().ok_or("Unsupported folder")?],
+    )
+    .map_err(err)?;
+    tx.commit().map_err(err)
+}
+
+// An interrupted write may leave a file with no trustworthy source or owner.
+// Inventory candidates separately. Never enrol them for restore or deletion.
+fn unlisted(
+    db: &Connection,
+    root: &Path,
+    copies: &[Value],
+) -> Result<(Vec<Value>, Vec<PathBuf>), String> {
+    let default = root.join("Backups");
+    let mut dirs = BTreeSet::from([default.clone(), folder(db, root)?]);
+    let mut stmt = db
+        .prepare("SELECT folder FROM backup_folders")
+        .map_err(err)?;
+    for dir in stmt.query_map([], |r| r.get::<_, String>(0)).map_err(err)? {
+        dirs.insert(PathBuf::from(dir.map_err(err)?));
+    }
+    let known: HashSet<_> = copies
+        .iter()
+        .filter_map(|row| row["file"].as_str().map(Path::new))
+        .collect();
+    dirs.extend(known.iter().filter_map(|p| p.parent().map(Path::to_owned)));
+    let mut found = Vec::new();
+    let mut skipped = BTreeSet::new();
+    for dir in dirs {
+        if !dir.is_absolute() || dir.is_symlink() {
+            skipped.insert(dir);
+            continue;
+        }
+        let files = match std::fs::read_dir(&dir) {
+            Ok(files) => files,
+            Err(e)
+                if dir == default
+                    && e.kind() == std::io::ErrorKind::NotFound
+                    && !known.iter().any(|file| file.parent() == Some(&dir)) =>
+            {
+                continue
+            }
+            Err(_) => {
+                skipped.insert(dir);
+                continue;
+            }
+        };
+        for item in files {
+            let Ok(item) = item else {
+                skipped.insert(dir.clone());
+                continue;
+            };
+            let path = item.path();
+            if known.contains(path.as_path()) || !backup_candidate(&path) {
+                continue;
+            }
+            match item.file_type() {
+                Ok(t) if t.is_file() => {
+                    let encrypted = path.to_str().and_then(backup_info).map(|info| info.0);
+                    found.push(json!({"file": path, "encrypted": encrypted}));
+                }
+                Ok(_) => (),
+                Err(_) => {
+                    skipped.insert(dir.clone());
+                }
+            }
+        }
+    }
+    Ok((found, skipped.into_iter().collect()))
 }
 // Only interact with the catalogued files generated by snapshot(). Never
 // accept a deletion path from the renderer, follow links or remove a project.
 fn backup_info(file: &str) -> Option<(bool, String)> {
     use std::io::Read;
     let path = Path::new(file);
-    let name = path
-        .file_name()?
-        .to_str()?
-        .strip_prefix("Ote-")?
-        .strip_suffix(".ote")?;
-    if !path.is_absolute() || name.len() != 6 || !name.bytes().all(|c| c.is_ascii_alphanumeric()) {
+    if !path.is_absolute() || !backup_name(path) {
         return None;
     }
     let metadata = path.symlink_metadata().ok()?;
@@ -204,6 +305,12 @@ fn remove_copies(
         if !valid {
             return Err("Unrecognised backup.".into());
         }
+        // The last row in an older catalogue may be the only remaining way
+        // to find other, unfinished backups in this directory.
+        if let Some(parent) = Path::new(&file).parent().and_then(Path::to_str) {
+            tx.execute("INSERT OR IGNORE INTO backup_folders VALUES(?)", [parent])
+                .map_err(err)?;
+        }
         files.push((id, file, stamp));
     }
     let mut result = Ok(());
@@ -254,11 +361,7 @@ pub async fn recovery(
         )?;
     }
     if let Some(dir) = selected {
-        db.execute(
-            "INSERT OR REPLACE INTO settings VALUES(1,?)",
-            [dir.path().to_str().ok_or("Unsupported folder")?],
-        )
-        .map_err(err)?;
+        choose_folder(&mut db, &root, dir.path())?;
     }
 
     if action == "recent" || action == "restore" {
@@ -274,8 +377,18 @@ pub async fn recovery(
                 |r| r.get(0),
             )
             .map_err(err)?;
-        state.finish(&app)?;
-        return load_project(&app, &state, &path, backup);
+        if !state.confirm_switch(&app).await? {
+            return Ok(Value::Null);
+        }
+        let opened = load_project(&app, &state, &path, backup)?;
+        if backup && opened.get("docs").is_some() {
+            let Some(target) = choose_path(true).await? else {
+                return Ok(Value::Null);
+            };
+            let target = target.to_str().ok_or("Unsupported file name")?;
+            return copies::open_new(&app, &state, target, opened, None, None);
+        }
+        return Ok(opened);
     }
     if action == "backup" {
         let current = state.0.lock().map_err(err)?;
@@ -298,21 +411,100 @@ pub async fn recovery(
         }
         Ok(entries)
     };
-    Ok(
-        json!({"folder":folder(&db,&root)?,"recent":list("SELECT rowid,path,0,'' FROM recent ORDER BY rowid DESC LIMIT 10")?,"copies":list("SELECT rowid,path,created,file FROM snapshots ORDER BY rowid DESC")?}),
-    )
+    let copies = list("SELECT rowid,path,created,file FROM snapshots ORDER BY rowid DESC")?;
+    let (found, skipped) = unlisted(&db, &root, &copies)?;
+    Ok(json!({
+        "folder":folder(&db,&root)?,
+        "recent":list("SELECT rowid,path,0,'' FROM recent ORDER BY rowid DESC LIMIT 10")?,
+        "copies":copies, "unlisted":found, "unavailable":skipped
+    }))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn history_and_confirmed_removal() {
+    fn failed_registration_discards_temporary_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let db = catalog(root).unwrap();
+        db.execute_batch("CREATE TRIGGER fail BEFORE INSERT ON snapshots BEGIN SELECT RAISE(FAIL, 'catalogue write failure'); END;").unwrap();
+        let data = r#"{"docs":[],"codes":["fictional text"]}"#;
+        let key = vault::Key::new("fictional ocean harbour archival river").unwrap();
+        for protection in [None, Some(&key)] {
+            assert!(snapshot(root, "study", data, true, protection).is_err());
+            assert_eq!(std::fs::read_dir(root.join("Backups")).unwrap().count(), 0);
+        }
+    }
+
+    #[test]
+    fn interrupted_backups_are_visible_but_never_owned_by_filename() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut db = catalog(root).unwrap();
+        let data = r#"{"docs":[],"codes":["fictional marker"]}"#;
+        let old = root.join("first");
+        let new = root.join("current");
+        choose_folder(&mut db, root, &old).unwrap();
+        snapshot(root, "study", data, true, None).unwrap();
+        // Simulate exit between the file write and catalogue registration.
+        db.execute("DELETE FROM snapshots", []).unwrap();
+        choose_folder(&mut db, root, &new).unwrap();
+        let key = vault::Key::new("friendly autumn winter mountain story").unwrap();
+        snapshot(root, "study", data, true, Some(&key)).unwrap();
+        db.execute("DELETE FROM snapshots", []).unwrap();
+        snapshot(root, "study", data, true, None).unwrap();
+        let file: String = db
+            .query_row("SELECT file FROM snapshots", [], |r| r.get(0))
+            .unwrap();
+        let entries = [json!({"file":file})];
+        let default = root.join("Backups");
+        std::fs::create_dir_all(&default).unwrap();
+        std::fs::write(default.join("Ote-abc123.ote"), b"unfinished").unwrap();
+        std::fs::write(default.join("Ote-abc123.ote-journal"), b"journal").unwrap();
+        std::fs::write(default.join("other.ote"), b"unrelated").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&file, default.join("Ote-xyz123.ote")).unwrap();
+        let (found, skipped) = unlisted(&db, root, &entries).unwrap();
+        assert!(skipped.is_empty());
+        assert_eq!(found.len(), 4);
+        assert!(found.iter().any(|e| e["encrypted"] == false));
+        assert!(found.iter().any(|e| e["encrypted"] == true));
+        assert!(found.iter().any(|e| e["encrypted"].is_null()));
+        for item in &found {
+            assert_ne!(item["file"], file);
+            assert!(remove_copies(&mut db, std::slice::from_ref(item), None).is_err());
+            assert!(Path::new(item["file"].as_str().unwrap()).exists());
+        }
+        std::fs::rename(&old, root.join("offline")).unwrap();
+        assert_eq!(unlisted(&db, root, &entries).unwrap().1, [old]);
+    }
+    #[test]
+    fn path_changes_warn_once_and_keep_each_files_revision_history() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         assert_eq!(observe(root, "a", &[1; 16], 3).unwrap(), None);
-        assert!(observe(root, "a", &[1; 16], 2).unwrap().is_some());
-        assert!(observe(root, "a", &[2; 16], 3).unwrap().is_some());
+        let changed = observe(root, "a", &[2; 16], 1).unwrap().unwrap();
+        assert!(changed.contains("Different encrypted file"));
+        assert!(!changed.contains("older revision"));
+        for rev in 1..=5 {
+            assert_eq!(observe(root, "a", &[2; 16], rev).unwrap(), None);
+        }
+        let both = observe(root, "a", &[1; 16], 2).unwrap().unwrap();
+        assert!(both.contains("Different encrypted file"));
+        assert!(both.contains("older revision"));
+        let older = observe(root, "a", &[1; 16], 2).unwrap().unwrap();
+        assert!(!older.contains("Different encrypted file"));
+        assert!(older.contains("older revision"));
         assert_eq!(observe(root, "a", &[1; 16], 4).unwrap(), None);
+        assert!(observe(root, "b", &[2; 16], 4)
+            .unwrap()
+            .unwrap()
+            .contains("older revision"));
+    }
+    #[test]
+    fn confirmed_removal() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
         let source = root.join("source.ote");
         let path = source.to_str().unwrap();
         let data = r#"{"docs":[],"codes":[]}"#;
@@ -369,6 +561,66 @@ mod tests {
 #[cfg(test)]
 mod session_tests {
     use super::*;
+    #[test]
+    fn protected_replacement_edits_and_concurrent_open_notices() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let file = root.join("Trial.ote");
+        let path = file.to_str().unwrap();
+        let pass = "trial backup phrase";
+        let data = r#"{"docs":[],"codes":[]}"#;
+        let key = Arc::new(vault::Key::new(pass).unwrap());
+        vault::create(path, &key, data).unwrap();
+        let mut original = Active::new(path, 1, Some(key));
+        assert_eq!(original.open_notices(root, None), None);
+        drop(original);
+        std::fs::rename(&file, root.join("Original.ote")).unwrap();
+
+        let next = Arc::new(vault::Key::new(pass).unwrap());
+        vault::create(path, &next, data).unwrap();
+        let mut replacement = Active::new(path, 1, Some(next));
+        let notice = replacement.open_notices(root, None).unwrap();
+        assert!(notice.contains("Different encrypted file"));
+        assert!(!notice.contains("already open"));
+        for i in 1..=4 {
+            let edit = json!({"docs":[],"codes":[format!("Edit {i}")]});
+            assert_eq!(replacement.save(root, &edit.to_string()).unwrap(), None);
+        }
+        replacement.finish(root).unwrap();
+        replacement.lock().unwrap();
+        let (key, rev, value, _) = vault::unlock(path, pass).unwrap();
+        assert_eq!(rev, 5);
+        assert_eq!(value["codes"][0], "Edit 4");
+        let key = Arc::new(key);
+        let mut second = Active::new(path, rev, Some(key.clone()));
+        let notice = second.open_notices(root, None).unwrap();
+        assert!(notice.contains("already open"));
+        assert!(!notice.contains("Different encrypted file"));
+        drop(replacement);
+        let mut reopened = Active::new(path, rev, Some(key));
+        assert_eq!(reopened.open_notices(root, Some(&second)), None);
+    }
+
+    #[test]
+    fn unavailable_window_check_is_visible_and_does_not_disable_revision_checks() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("Open"), "unavailable").unwrap();
+        let file = root.join("Trial.ote");
+        let path = file.to_str().unwrap();
+        let initial = r#"{"docs":[],"codes":[]}"#;
+        let other = r#"{"docs":[],"codes":["other"]}"#;
+        create(path, initial).unwrap();
+        let mut window = Active::new(path, 1, None);
+        assert!(window
+            .open_notices(root, None)
+            .unwrap()
+            .contains("couldn't check"));
+        update(path, 1, other).unwrap();
+        assert!(window.save(root, initial).is_err());
+        assert_eq!(read(path).unwrap().1, other);
+    }
+
     #[test]
     fn first_and_last_versions_survive_two_edits_and_reopening() {
         for encrypted in [false, true] {

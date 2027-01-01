@@ -3,12 +3,16 @@ import {
   inheritedKeys,
   markKey,
   checkTeam,
+  affectedReturns,
+  detachSource,
   previewReturn,
   protectedSource,
-  type Contribution,
+  type ReturnPreview,
 } from "./collaboration";
 import { Users, UserPlus } from "lucide-react";
 import { useProject } from "./useProject";
+import { hasDraft, useDraft } from "./drafts";
+import { recordReplacement, type ChangeRange } from "./changes";
 import { moveCaret, paintCaret } from "./transcriptKeys";
 import { WindowedList } from "./WindowedList";
 import { useIdleLock, trackComparisonActivity } from "./IdleLock";
@@ -79,10 +83,12 @@ import { Analyse } from "./Analyse";
 const Memos = lazy(() => import("./Notebook"));
 function App() {
   const [sharing, share] = useState(false);
-  const [returned, reviewReturn] = useState<Contribution>();
-  const [byCoder, showCoders] = useState(false);
+  const [returned, reviewReturn] = useState<ReturnPreview>();
+  const [byCoder, showCoders] = useState<string>();
   const [reports, showReports] = useState(false);
-  const [recovery, recover] = useState<boolean | string>(false);
+  const [recovery, recover] = useState<
+    boolean | { original: string; withdrawal: boolean }
+  >(false);
   const [exchange, exchangeOpen] = useState(false);
   const [notebook, writeMemo] = useState<true | Passage | string>();
   const [annotation, annotate] = useState<Mark>();
@@ -179,8 +185,8 @@ function App() {
   }
   function closeProject() {
     run(async () => {
-      await invoke("close_project");
-      window.location.reload();
+      if ((await invoke<boolean>("close_project")) !== false)
+        window.location.reload();
     });
   }
   const idle = useIdleLock(encrypted, session);
@@ -189,6 +195,7 @@ function App() {
     data: Project;
     previous?: Project;
     warning?: string;
+    backupWarning?: string;
     encrypted?: boolean;
     legacy?: boolean;
     notice?: string;
@@ -207,22 +214,22 @@ function App() {
     data?: Project,
     comparison = false,
     recent?: number,
-    mode?: "new" | "copy" | "save" | "restore",
+    mode?: "new" | "copy" | "save" | "restore" | "withdraw",
   ): Promise<boolean> {
     let result: Opened | Locked | null;
     if (recent !== undefined) {
-      const received = await invoke<Opened | Locked | Project>("recovery", {
+      const received = await invoke<Opened | Locked | null>("recovery", {
         action: mode === "restore" ? "restore" : "recent",
         id: recent,
       });
-      if ("docs" in received) return openProject(received);
+      if (!received) return false;
       result = received;
     } else {
       let reason;
       for (;;) {
         const password =
-          mode === "new" || mode === "copy"
-            ? await passphrase.ask(mode, reason)
+          mode === "new" || mode === "copy" || mode === "withdraw"
+            ? await passphrase.ask(mode === "new" ? "new" : "copy", reason)
             : "";
         if (password === null) return false;
         try {
@@ -230,6 +237,10 @@ function App() {
             data: data ? JSON.stringify(data) : null,
             password: password || null,
             encryptedCopy: mode === "save" && encrypted,
+            copyFrom:
+              mode === "save" || mode === "copy" || mode === "withdraw"
+                ? path
+                : null,
           });
           break;
         } catch (e) {
@@ -254,11 +265,16 @@ function App() {
     }
     if (!result) return false;
     const r = result;
-    if (mode === "copy" && path && !encrypted && r.encrypted) recover(path);
+    if (
+      path &&
+      r.encrypted &&
+      (mode === "withdraw" || (mode === "copy" && !encrypted))
+    )
+      recover({ original: path, withdrawal: mode === "withdraw" });
 
     const opened = identify(r.data);
     checkTeam(opened);
-    showCoders(false);
+    showCoders(undefined);
     const duplicates = opened.docs.reduce(
       (n, doc, j) => n + r.data.docs[j].marks.length - doc.marks.length,
       0,
@@ -266,6 +282,7 @@ function App() {
     fail(
       [
         r.notice || "",
+        r.backupWarning || "",
         r.legacy
           ? "Ote 0.2 file. The first edit upgrades it for Ote 0.3. Use Save as first to keep the original."
           : "",
@@ -292,9 +309,15 @@ function App() {
     );
   }
   function add(code: number, codes = p.codes) {
+    run(() => applyCode(code, codes));
+  }
+  async function applyCode(code: number, codes: string[]) {
     if (!sel) {
-      if (codes !== p.codes) run(() => persist({ ...p, codes }));
-      else find(code);
+      if (codes !== p.codes) await persist({ ...p, codes });
+      else {
+        show("");
+        find(code);
+      }
       return;
     }
     if (
@@ -313,13 +336,11 @@ function App() {
     const info = codes.map((_, k) => details(next, k));
     info[code] = { ...info[code], lastUsed: Date.now() };
     const doc = { ...d, marks: [...d.marks, { ...sel, code }] };
-    run(() =>
-      persist({
-        ...next,
-        details: info,
-        docs: p.docs.map((x, j) => (j === i ? doc : x)),
-      }),
-    );
+    await persist({
+      ...next,
+      details: info,
+      docs: p.docs.map((x, j) => (j === i ? doc : x)),
+    });
   }
   function capture() {
     const s = window.getSelection(),
@@ -409,18 +430,54 @@ function App() {
   }
   const [editing, setEditing] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof edit>>();
+  const [adjustingLink, adjustLink] = useState<number>();
+  const affectedCoders = review ? affectedReturns(p, d) : [];
   const editor = useRef<HTMLTextAreaElement>(null);
+  const replacement = useRef<Span | undefined>(undefined);
+  const recorded = useRef<ChangeRange[] | undefined>(undefined);
+  useLayoutEffect(() => {
+    const area = editor.current;
+    if (!editing || !area) return;
+    recorded.current = [];
+    const remember = () => {
+      replacement.current = {
+        start: area.selectionStart,
+        end: area.selectionEnd,
+      };
+    };
+    area.addEventListener("beforeinput", remember);
+    return () => {
+      area.removeEventListener("beforeinput", remember);
+      recorded.current = undefined;
+      replacement.current = undefined;
+    };
+  }, [editing]);
   const scroll = useRef(0);
   const dirty = editing && value !== d?.text;
   useLayoutEffect(() => {
     const target = editing ? editor.current : article.current;
     if (target) target.scrollTop = scroll.current;
   }, [editing]);
-  const [closing, askClose] = useState(false);
+  const formDirty =
+    !!mode &&
+    (mode === "Edit annotation" && annotation && "memo" in annotation
+      ? value !== annotation.memo
+      : !!value.trim());
+  useDraft("edit", dirty || formDirty);
+  useDraft("busy", busy);
+  const [closing, askClose] = useState<"editor" | "other">();
   const [exitAfterReview, setExitAfterReview] = useState(false);
   const memoGuard = useRef<((proceed: () => void) => void) | null>(null);
   const closeRequest = useRef<() => void>(() => {});
-  async function quit() {
+  async function quit(discardOthers = false) {
+    if (
+      !idle.locked &&
+      !discardOthers &&
+      (hasDraft("comparison") || hasDraft("query"))
+    ) {
+      askClose("other");
+      return;
+    }
     await invoke("quit_app");
   }
   useLayoutEffect(() => {
@@ -438,8 +495,8 @@ function App() {
         });
         return;
       }
-      if (dirty) {
-        askClose(true);
+      if (dirty || formDirty) {
+        askClose("editor");
         return;
       }
       if (document.querySelector("dialog[open]")) {
@@ -455,15 +512,6 @@ function App() {
     const sink = new Channel<void>(() => closeRequest.current());
     invoke("watch_close", { sink }).catch((e) => fail(String(e)));
   }, []);
-  useLayoutEffect(() => {
-    if (!dirty) return;
-    const guard = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = true;
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
   function finish(discard = false, thenQuit = false) {
     if (!editing) {
       scroll.current = article.current?.scrollTop ?? 0;
@@ -475,28 +523,54 @@ function App() {
     scroll.current = editor.current?.scrollTop ?? 0;
     if (discard || !dirty) {
       setReview(undefined);
+      adjustLink(undefined);
       fail("");
       setEditing(false);
       return;
     }
     let result: ReturnType<typeof edit>;
     try {
-      result = edit(d, value, p.memos);
+      result = review ?? edit(d, value, p.memos, undefined, recorded.current);
     } catch (e) {
       fail(String(e));
       return;
     }
     setExitAfterReview(thenQuit);
-    if (result.affected) {
+    if (result.affected || affectedReturns(p, d).length) {
       setReview(result);
       return;
     }
     saveEdit(result, thenQuit);
   }
+  function chooseLink(index: number) {
+    const area = editor.current;
+    if (!area || !review) return;
+    const { start, end } = review.previews[index].proposed;
+    adjustLink(index);
+    area.focus();
+    area.setSelectionRange(start, end);
+  }
+  function correctLink() {
+    if (!review || adjustingLink === undefined || !editor.current) return;
+    const { selectionStart: start, selectionEnd: end } = editor.current;
+    if (start === end) {
+      fail("Select the revised words in the transcript first.");
+      return;
+    }
+    try {
+      const corrections = new Map(review.corrections);
+      corrections.set(adjustingLink, { start, end });
+      setReview(edit(d, value, p.memos, corrections, recorded.current));
+      adjustLink(undefined);
+      fail("");
+    } catch (e) {
+      fail(String(e));
+    }
+  }
   function saveEdit(result: ReturnType<typeof edit>, thenQuit = false) {
     run(async () => {
       await persist({
-        ...p,
+        ...detachSource(p, d),
         memos: result.memos,
         docs: p.docs.map((x, j) => (j === i ? result.doc : x)),
       });
@@ -506,25 +580,37 @@ function App() {
       if (thenQuit) await quit();
     });
   }
-  function submit() {
-    if (mode === "Edit annotation" && annotation)
-      update({
-        ...d,
-        marks: d.marks.map((m) =>
-          m === annotation
-            ? { start: m.start, end: m.end, memo: value.trim() }
-            : m,
-        ),
-      });
-    else if (mode === "Add annotation" && sel)
-      update({ ...d, marks: [...d.marks, { ...sel, memo: value.trim() }] });
-    else {
-      const code = p.codes.indexOf(value.trim());
-      if (code >= 0) {
-        show("");
-        add(code);
-      } else add(p.codes.length, [...p.codes, value.trim()]);
-    }
+  function submit(thenQuit = false) {
+    const text = value.trim();
+    if (!text) return;
+    run(async () => {
+      if (mode === "New code") {
+        const code = p.codes.indexOf(text);
+        if (code >= 0) await applyCode(code, p.codes);
+        else await applyCode(p.codes.length, [...p.codes, text]);
+      } else {
+        let marks: Mark[];
+        if (
+          mode === "Edit annotation" &&
+          annotation &&
+          d.marks.includes(annotation)
+        )
+          marks = d.marks.map((m) =>
+            m === annotation ? { ...m, memo: text } : m,
+          );
+        else if (mode === "Add annotation" && sel)
+          marks = [...d.marks, { ...sel, memo: text }];
+        else
+          throw Error(
+            "The passage changed. Check the annotation before saving.",
+          );
+        await persist({
+          ...p,
+          docs: p.docs.map((x, j) => (j === i ? { ...d, marks } : x)),
+        });
+      }
+      if (thenQuit) await quit();
+    });
   }
   function jump(j: number, m: Mark) {
     reset();
@@ -614,28 +700,73 @@ function App() {
       }}
     >
       {closing && (
-        <SheetDialog close={() => askClose(false)}>
+        <SheetDialog close={() => askClose(undefined)}>
           <div className="exchange">
-            <h2>Save transcript changes before quitting?</h2>
+            <h2>
+              {closing === "editor" && dirty
+                ? "Save transcript changes before quitting?"
+                : "Save changes first?"}
+            </h2>
+            {closing === "other" ? (
+              <p>
+                There are unfinished changes in{" "}
+                {[
+                  hasDraft("comparison") && "Compare",
+                  hasDraft("query") && "Queries",
+                ]
+                  .filter(Boolean)
+                  .join(" and ")}
+                . Return to save them before quitting.
+              </p>
+            ) : (
+              formDirty && (
+                <p>
+                  Your {mode === "New code" ? "code name" : "annotation"} has
+                  unsaved changes.
+                </p>
+              )
+            )}
             <div className="exchange-row">
-              <button onClick={() => askClose(false)}>Keep editing</button>
               <button
                 onClick={() => {
-                  askClose(false);
-                  run(quit);
+                  askClose(undefined);
+                  if (closing === "other") {
+                    if (hasDraft("comparison")) switchView("compare");
+                    else {
+                      switchView("analyse");
+                      window.dispatchEvent(new Event("ote-review-query"));
+                    }
+                  }
                 }}
               >
-                Discard &amp; quit
+                Keep editing
               </button>
               <button
-                className="primary"
                 onClick={() => {
-                  askClose(false);
-                  finish(false, true);
+                  askClose(undefined);
+                  run(() => quit(true));
                 }}
               >
-                Save &amp; quit
+                {closing === "editor" &&
+                (hasDraft("comparison") || hasDraft("query"))
+                  ? "Discard all & quit"
+                  : "Discard & quit"}
               </button>
+              {closing === "editor" && (
+                <button
+                  className="primary"
+                  disabled={!!mode && !value.trim()}
+                  onClick={() => {
+                    askClose(undefined);
+                    if (adjustingLink !== undefined)
+                      fail("Finish adjusting the passage before saving.");
+                    else if (mode) submit(true);
+                    else finish(false, true);
+                  }}
+                >
+                  Save &amp; quit
+                </button>
+              )}
             </div>
           </div>
         </SheetDialog>
@@ -653,7 +784,7 @@ function App() {
           imported={() => {
             reviewReturn(undefined);
             visit(true);
-            showCoders(true);
+            showCoders(returned!.coder.id);
             switchView("compare");
           }}
         />
@@ -665,7 +796,7 @@ function App() {
       )}
       {recovery && (
         <Recovery
-          original={typeof recovery === "string" ? recovery : undefined}
+          {...(typeof recovery === "object" ? recovery : {})}
           active={!!path}
           load={openProject}
           close={() => recover(false)}
@@ -942,6 +1073,9 @@ function App() {
             >
               <Library
                 key={session}
+                withdraw={(next) =>
+                  openProject(next, false, undefined, "withdraw")
+                }
                 p={p}
                 active={i}
                 open={(j) => {
@@ -1040,10 +1174,21 @@ function App() {
                   {review && (
                     <div className="tools review-tools">
                       <div role="status">
-                        This edit affects {review.affected}{" "}
-                        {review.affected === 1 ? "link" : "links"} to codes,
-                        annotations or quotations. Saved quotations keep their
-                        original wording.{" "}
+                        {affectedCoders.length > 0 && (
+                          <b>
+                            Saving removes this interview and its linked
+                            excerpts from returns by {affectedCoders.join(", ")}
+                            . Empty returns disappear.{" "}
+                          </b>
+                        )}
+                        {review.affected > 0 && (
+                          <>
+                            This edit affects {review.affected}{" "}
+                            {review.affected === 1 ? "link" : "links"} to codes,
+                            annotations or quotations. Saved quotations keep
+                            their original wording.{" "}
+                          </>
+                        )}
                         {review.removed > 0 && (
                           <b>{review.removed} will be removed. </b>
                         )}
@@ -1051,8 +1196,17 @@ function App() {
                       <div className="link-changes">
                         {review.previews.map((link, index) => (
                           <div key={index}>
+                            <button
+                              className="adjust-link"
+                              disabled={adjustingLink !== undefined}
+                              onClick={() => chooseLink(index)}
+                            >
+                              Adjust
+                            </button>
                             <b>
-                              {link.kind} · position {link.start + 1}
+                              {index + 1}. {link.kind} · position{" "}
+                              {link.start + 1} → {link.proposed.start + 1}
+                              {review.corrections.has(index) && " · Adjusted"}
                             </b>
                             <div>Before · {link.before}</div>
                             <div>
@@ -1061,25 +1215,42 @@ function App() {
                           </div>
                         ))}
                       </div>
-                      <div className="row">
-                        <button
-                          onClick={() => {
-                            setReview(undefined);
-                            setExitAfterReview(false);
-                            editor.current?.focus();
-                          }}
-                        >
-                          Keep editing
-                        </button>
-                        <button
-                          className="primary"
-                          onClick={() => saveEdit(review, exitAfterReview)}
-                        >
-                          {exitAfterReview
-                            ? "Save changes & quit"
-                            : "Save changes"}
-                        </button>
-                      </div>
+                      {adjustingLink !== undefined ? (
+                        <div className="row">
+                          Select the revised words for link {adjustingLink + 1}.
+                          <button
+                            onClick={() => {
+                              adjustLink(undefined);
+                              fail("");
+                            }}
+                          >
+                            Cancel
+                          </button>
+                          <button className="primary" onClick={correctLink}>
+                            Use selection
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="row">
+                          <button
+                            onClick={() => {
+                              setReview(undefined);
+                              setExitAfterReview(false);
+                              editor.current?.focus();
+                            }}
+                          >
+                            Keep editing
+                          </button>
+                          <button
+                            className="primary"
+                            onClick={() => saveEdit(review, exitAfterReview)}
+                          >
+                            {exitAfterReview
+                              ? "Save changes & quit"
+                              : "Save changes"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                   {editing ? (
@@ -1090,7 +1261,17 @@ function App() {
                       autoFocus
                       aria-label="Transcript text"
                       value={value}
-                      onChange={(e) => input(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.currentTarget.value;
+                        recorded.current = recordReplacement(
+                          recorded.current,
+                          replacement.current,
+                          value,
+                          next,
+                        );
+                        replacement.current = undefined;
+                        input(next);
+                      }}
                     />
                   ) : (
                     <div className="transcript">
@@ -1382,6 +1563,17 @@ function App() {
     </fieldset>
   );
 }
+// Both webviews display research text. Keep the system's search, translation
+// and sharing menu out of the editor, including dialogs and detached columns.
+window.addEventListener("contextmenu", (event) => event.preventDefault(), true);
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+      event.preventDefault();
+  },
+  true,
+);
 const label = isTauri() ? getCurrentWindow().label : "main";
 if (label.startsWith("compare-")) trackComparisonActivity();
 createRoot(document.getElementById("root")!).render(

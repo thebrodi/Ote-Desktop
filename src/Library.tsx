@@ -1,5 +1,12 @@
 import { WindowedList } from "./WindowedList";
+import { useDraft } from "./drafts";
 import { nodes } from "./memos";
+import {
+  affectedReturns,
+  detachSource,
+  protectedSource,
+} from "./collaboration";
+import { quotedCodes, withdrawalCopy } from "./withdrawal";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronRight,
@@ -26,6 +33,7 @@ import {
 } from "./documents";
 import "./documents.css";
 export type Save = (next: Project, at?: number) => Promise<void>;
+type Withdraw = (next: Project) => Promise<boolean>;
 export function SheetDialog({
   children,
   close,
@@ -34,6 +42,7 @@ export function SheetDialog({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useDraft("dialog", true);
   useLayoutEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -79,12 +88,14 @@ function FolderInput({
 export function Documents({
   p,
   save,
+  withdraw,
   close,
   selected,
   active = 0,
 }: {
   p: Project;
   save: Save;
+  withdraw?: Withdraw;
   close: () => void;
   selected?: number;
   active?: number;
@@ -92,9 +103,11 @@ export function Documents({
   const [docs, set] = useState(p.docs);
   const [index, choose] = useState(selected);
   const [remove, ask] = useState(false);
+  const [labels, review] = useState<Map<number, string>>();
   const [error, fail] = useState("");
   const [saving, lock] = useState(false);
   const doc = index === undefined ? undefined : docs[index];
+  const affected = remove && doc ? affectedReturns(p, doc) : [];
   const attrs = doc?.attributes ?? [];
   function patch(k: number, values: Partial<Doc>) {
     set(docs.map((d, i) => (k === i ? { ...d, ...values } : d)));
@@ -105,8 +118,14 @@ export function Documents({
     });
   }
   async function submit() {
+    if (saving) return;
     lock(true);
+    fail("");
     try {
+      if (labels && withdraw && index !== undefined) {
+        if (await withdraw(withdrawalCopy(p, index, labels))) close();
+        return;
+      }
       const next = docs
         .filter((_, k) => !remove || index !== k)
         .map((d) => {
@@ -136,17 +155,26 @@ export function Documents({
           };
         });
       await save(
-        { ...p, docs: next, folders: folders({ ...p, docs }) },
+        {
+          ...(remove && doc ? detachSource(p, doc) : p),
+          docs: next,
+          folders: folders({ ...p, docs }),
+        },
         remove ? (index! < active ? active - 1 : active) : undefined,
       );
       close();
     } catch (e) {
       fail(String(e));
+    } finally {
       lock(false);
     }
   }
   return (
-    <SheetDialog close={close}>
+    <SheetDialog
+      close={() => {
+        if (!saving) close();
+      }}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -155,22 +183,80 @@ export function Documents({
       >
         <div className="row">
           <h2>
-            {remove
-              ? "Remove document?"
-              : doc
-                ? "Document details"
-                : "Documents"}
+            {labels
+              ? "Prepare a withdrawal copy"
+              : remove
+                ? "Remove document?"
+                : doc
+                  ? "Document details"
+                  : "Documents"}
           </h2>
           <div className="space" />
-          <button type="button" onClick={close} title="Close">
+          <button type="button" disabled={saving} onClick={close} title="Close">
             <X />
           </button>
         </div>
-        {remove && doc ? (
+        {labels && doc ? (
+          <>
+            <div className="copy-warning">
+              <p>
+                Save a new encrypted project without “{doc.name}”, its coding,
+                annotations, saved quotations or linked memo excerpts. Document
+                references become placeholders. The copy starts without Undo
+                history, activity history or empty folders.
+              </p>
+              <p>
+                Review other interviews, notes, code definitions, queries and
+                any coder returns for names or copied text. Ote cannot identify
+                every reference. The original stays on disk and may receive a
+                final backup. Check exports and other people’s copies too.
+              </p>
+              {p.team && (
+                <p>
+                  All returns lose this interview, all notes and code
+                  definitions. Coding on other interviews stays. Codes outside
+                  your codebook get neutral labels and cannot count as matches.
+                </p>
+              )}
+              <p>
+                Older coding copies can return only coding on unchanged
+                interviews.
+              </p>
+            </div>
+            {labels.size > 0 && (
+              <>
+                <strong>
+                  These code names match words in the interview. Review their
+                  replacements throughout your codebook.
+                </strong>
+                {[...labels].map(([k, name]) => (
+                  <label key={k}>
+                    Replace “{p.codes[k]}” with
+                    <input
+                      required
+                      value={name}
+                      onChange={(e) =>
+                        review(new Map(labels).set(k, e.target.value))
+                      }
+                    />
+                  </label>
+                ))}
+              </>
+            )}
+          </>
+        ) : remove && doc ? (
           <div>
             Do you really want to remove “{doc.name}” and its {doc.marks.length}{" "}
             coding and annotation links from this project? The original file
-            stays on disk.{" "}
+            stays on disk. Undo, the previous revision, backups and coder copies
+            can still contain this interview. Activity history keeps its name.{" "}
+            {affected.length > 0 && (
+              <b>
+                This also removes the interview and its linked excerpts from
+                returns by {affected.join(", ")}. Empty returns are removed.
+                Other notes and code names can still contain copied words.{" "}
+              </b>
+            )}
             {p.memos?.some((m) =>
               nodes(m.body).some(
                 (n) => n.type === "evidence" && n.attrs?.target === doc.id,
@@ -334,18 +420,39 @@ export function Documents({
         )}
         {error && <div className="issue">{error}</div>}
         <div className="row">
-          {doc && !remove && (
+          {doc && !remove && !protectedSource(p, doc) && (
             <button type="button" onClick={() => ask(true)}>
               <Trash2 />
               Remove document
             </button>
           )}
+          {remove && doc && withdraw && !labels && !protectedSource(p, doc) && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                fail("");
+                review(quotedCodes(p, index!));
+              }}
+            >
+              Withdrawal copy…
+            </button>
+          )}
           <div className="space" />
-          <button type="button" onClick={() => (remove ? ask(false) : close())}>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              fail("");
+              if (labels) review(undefined);
+              else if (remove) ask(false);
+              else close();
+            }}
+          >
             Cancel
           </button>
           <button disabled={saving} className="primary">
-            {remove ? "Remove" : "Save"}
+            {labels ? "Create encrypted copy" : remove ? "Remove" : "Save"}
           </button>
         </div>
       </form>
@@ -438,12 +545,14 @@ export function Library({
   active,
   open,
   save,
+  withdraw,
   upload,
 }: {
   p: Project;
   active: number;
   open: (i: number) => void;
   save: Save;
+  withdraw: Withdraw;
   upload: ReactNode;
 }) {
   const [panel, show] = useState<number | "all">();
@@ -703,6 +812,7 @@ export function Library({
       {panel !== undefined && (
         <Documents
           p={p}
+          withdraw={withdraw}
           selected={panel === "all" ? undefined : panel}
           active={active}
           close={() => show(undefined)}

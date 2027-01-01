@@ -94,7 +94,7 @@ export function useProject(
       throw Error("A save is already in progress. Try again.");
     saving.current = true;
     try {
-      guardCoding(p, next);
+      guardCoding(p, next, dir !== 0);
       const joining = !!next.assignment?.coder && !p.assignment?.coder;
       const event = activity(p, next, dir);
       next = {
@@ -104,13 +104,39 @@ export function useProject(
           { date: new Date().toISOString(), event },
         ],
       };
-      const warning = await invoke<string | null>("save", {
+      const result = await invoke<
+        | string
+        | null
+        | {
+            path: string;
+            backupWarning: string;
+            warning?: string;
+            notice?: string;
+          }
+      >("save", {
         path,
         data: JSON.stringify(next),
       });
-      if (typeof warning === "string" && warning)
-        fail("Project saved. " + warning);
-      if (joining) {
+      const rescued = result && typeof result === "object" ? result : null;
+      if (typeof result === "string" && result)
+        fail("Project saved. " + result);
+      if (rescued?.path) {
+        file(rescued.path);
+        fail(
+          [
+            "Change saved in a new copy. You are now working in " +
+              rescued.path +
+              ".",
+            rescued.backupWarning,
+            rescued.notice,
+            rescued.warning &&
+              "Recent projects unavailable. " + rescued.warning,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        );
+      }
+      if (joining || rescued?.path) {
         past.current = [];
         future.current = [];
       } else if (dir === -1) {

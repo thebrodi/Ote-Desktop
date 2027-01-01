@@ -194,8 +194,8 @@ export function Import({
           </datalist>
         </div>
         <small>
-          TXT, Markdown, DOCX, selectable PDF, CSV and XLSX. Check extracted
-          text and paragraph breaks before importing.
+          TXT, Markdown, ODT, DOCX, selectable PDF, CSV and XLSX. Check the
+          preview for names, missing words and paragraph breaks.
         </small>
         {batch.sheets.map((s, k) => (
           <details key={k} open>

@@ -55,6 +55,10 @@ export function memoText(p: Project, n: JSONContent): string {
 }
 export function exportWarnings(p: Project) {
   const issues: string[] = [];
+  if (p.team)
+    issues.push(
+      "Imported coder returns are omitted, including their coding, annotations and memos.",
+    );
   for (const m of p.memos ?? []) {
     issues.push(
       m.title +

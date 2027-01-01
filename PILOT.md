@@ -1,10 +1,10 @@
 # Ote field test and first research release
 
-## Windows preview 0.4.0
+## Windows release candidate 0.4.1
 
 Use only the fictional interviews supplied with Ote. The preview is for checking workflow and installation. New projects offer encryption. The sample starts unencrypted. Use Project → Save encrypted copy before testing password protection. Automatic backups and earlier revisions can retain text after you edit or remove it.
 
-On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the installer’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
+On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the installer’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
 ### Evidence to record before a study
 
@@ -14,9 +14,35 @@ With a disposable project, verify the unencrypted original and backups are liste
 
 The installer is unsigned. Keep identifiable data out until independent review, platform testing and the checks below are resolved.
 
+### Windows 11 check for the release candidate
+
+Use the exact MSI under consideration on a representative managed laptop. Record the checksum and any installation message. Use a unique fictional word inside a test Word document and neutral file names.
+
+1. Create a protected project, import the document, code a passage, close Ote and reopen the project. Verify the wording and code.
+2. Leave a transcript draft open. Try Ctrl+P, F5 and Ctrl+R. Right-click a selected passage and check the menu. Let Ote lock, put the laptop to sleep, wake it, unlock and check the draft.
+3. Save the draft, rename the open file and use **Save as**. Check both versions. With other work saved, try a normal sign-out with a new draft and verify that you can cancel.
+4. Close Ote and check the local Ote folder under `%LOCALAPPDATA%\org.thebrodi.ote`, including WebView2 storage, for the fictional word. Record any findings privately. Verify a protected backup by restoring it on a second computer.
+5. Uninstall Ote and record which application files, project copies and backups remain.
+
 ### Test offline coding on two computers
 
 Use a fictional project and separate working folders. On the first computer, export one interview through **Project → Share for coding**. Leave existing coding and notes unchecked. On the second computer, verify that earlier work is absent. Add a code assignment and memo, close Ote and return the saved copy. Import it on the first computer, check the exact ranges in **Compare → Coders** and confirm that a second import is refused. Repeat with existing coding included and verify that the recipient receives credit only for new work.
+
+### Release candidate checks
+
+1. Use a disposable project with two fictional interviews. Put one unique word in the first filename, transcript, in vivo code and a linked memo excerpt. Make a withdrawal copy. Reopen it with its own passphrase and verify the remaining interview, coding and memo. Check activity, codebook, archive and a subsequent coding copy for the word. Confirm the original still opens separately. Test ordinary removal and Undo on a separate trial.
+2. After saving a change, rename the open test file. Make another correction, decline recovery, then retry and save the correction under a fresh name. Reopen and check the exact coded words. Repeat for an unavailable backup folder and simultaneous edits. Confirm that cancellation preserves work, that a protected file stays protected and that neither original was overwritten.
+3. Check both choices when a final backup fails during Open, Close and Restore. Verify that a restored copy has a new name. Reconnect storage, make a manual backup and restore on another device.
+4. Put a disposable unregistered copy named `Ote-abc123.ote` in a test backup folder. Change the backup folder. Confirm the old file appears separately in Recent & backups, including when filtered by project. Confirm cleanup leaves it alone. Record any unavailable folders, check each location and account for copies on the other coder’s device.
+5. Give two coders separate copies and use the same initials. Check the final interview list. Change a definition, save a quotation and add coding on each interview. Check the import disclosures, cancel a replacement, then confirm it. Remove one return and verify the other. Try Undo and reopen the saved file.
+6. Correct an interview after importing both returns. Confirm it leaves both comparisons while the other passages stay aligned. Make a withdrawal copy with a unique marker in a returned note, code and definition. Try both an old full return and an old subset containing only the surviving interview. Check that the marker stays out of the saved project, restored backup and next coding copy. Verify QDPX omissions and review backup cleanup on both devices.
+7. On Mac and Windows, import fictional ODT and DOCX transcripts with different marker names in tracked deletions, comments, notes and hidden text. Include a Word header, footer and font-specific symbol. Check the import notes and compare the preview, reopened protected project and coding copy with the expected revised wording. Verify that only the visible words remain.
+8. Select fictional text in the main window and a detached Compare column. Try right-click, Shift+F10 and the menu key where available. Check that no system menu appears and keyboard copy and paste still work in an editable field. On Mac, check that the app menu has no Services entry. Do not select any external command.
+9. With fictional drafts in a transcript, memo, new code, annotation, query and detached column, try closing each window and quitting from the Mac Dock or Windows taskbar. Check Keep editing, a failed save, a successful save and explicit discard. Reopen the protected project after quitting. In a disposable Windows session with other work saved, check that an ordinary sign-out request with a draft can be cancelled and a clean sign-out still works. Never rely on a prompt during a forced shutdown.
+10. Code two adjacent fictional names and link an annotation, a quotation and memo evidence. Replace the names with numbered labels by selecting each occurrence. Repeat by pasting a complete revision with repeated names. Check before and after ranges, use Adjust to correct a proposed link, save and reopen. Check Undo and confirm that the original quotations still need separate review.
+11. Move a closed protected project aside. Create a different protected project at its old path. Expect one identity warning, then make four changes and reopen. Check that the warning stays gone. Put an earlier revision of the first file back and verify both the identity and older revision warnings.
+12. Open a fictional project in two separate Ote processes under the same local profile. Expect an immediate warning in the second. Try a conflicting save and recover the change to a fresh name. Close both and reopen. Repeat with encryption, a locked window and an abrupt exit. Check that a separate copy opens quietly.
+13. Verify the app, extracted ZIP and mounted DMG with `bash scripts/package-macos.sh build/mac-preview` using a fresh directory. On a second Apple Silicon Mac, download the release through a browser, check the checksum and test opening the installed app. Record any macOS warning and leave security settings enabled.
 
 ### Review follow-up for 0.3.1
 

@@ -11,12 +11,19 @@ type Entry = {
   encrypted?: boolean;
   stamp?: string;
 };
-type Catalog = { recent: Entry[]; copies: Entry[]; folder: string };
+type Catalog = {
+  recent: Entry[];
+  copies: Entry[];
+  folder: string;
+  unlisted?: { file: string; encrypted: boolean | null }[];
+  unavailable?: string[];
+};
 export function Recovery({
   close,
   load,
   active,
   original,
+  withdrawal,
 }: {
   close: () => void;
   load: (
@@ -27,6 +34,7 @@ export function Recovery({
   ) => Promise<boolean>;
   active: boolean;
   original?: string;
+  withdrawal?: boolean;
 }) {
   const [list, set] = useState<Catalog>(),
     [message, notify] = useState(""),
@@ -99,13 +107,21 @@ export function Recovery({
         {message && <div role="status">{message}</div>}
         {original && (
           <div className="copy-warning">
-            <strong>Encrypted copy saved</strong>
-            <p>The original remains unencrypted at</p>
+            <strong>
+              {withdrawal ? "Withdrawal copy saved" : "Encrypted copy saved"}
+            </strong>
+            <p>
+              {withdrawal
+                ? "The original still contains the interview at"
+                : "The original remains unencrypted at"}
+            </p>
             <small>{original}</small>
             <p>
-              Check that the encrypted copy reopens before removing anything.
+              Reopen and check the encrypted copy before removing anything.
               Earlier backups are listed below. Imported files, exports and
               other copies may also remain readable.
+              {withdrawal &&
+                " Check all other references and arrange cleanup with each coder, including their backups."}
             </p>
           </div>
         )}
@@ -187,6 +203,40 @@ export function Recovery({
                     </select>
                   )}
                 </>
+              )}
+              {(!!list.unlisted?.length || !!list.unavailable?.length) && (
+                <div className="copy-warning">
+                  <strong>Check backup folders</strong>
+                  {!!list.unlisted?.length && (
+                    <>
+                      <p>
+                        Found {list.unlisted.length} unlisted{" "}
+                        {list.unlisted.length === 1 ? "file" : "files"}.
+                        Interrupted backups and database files can belong to any
+                        project. Keep them together and review them separately.
+                        Cleanup skips these files.
+                      </p>
+                      <div className="backup-list">
+                        {list.unlisted.map(({ file, encrypted }) => (
+                          <p key={file}>
+                            {encrypted == null
+                              ? "Unknown or incomplete"
+                              : encrypted
+                                ? "Encrypted header"
+                                : "Unencrypted header"}{" "}
+                            · {file}
+                          </p>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {list.unavailable?.map((folder) => (
+                    <p key={folder}>Could not check {folder}</p>
+                  ))}
+                  <button disabled={busy} onClick={() => run("list")}>
+                    Check again
+                  </button>
+                </div>
               )}
               {selected && available.length > 1 && (
                 <div className="retention">

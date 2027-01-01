@@ -1,4 +1,5 @@
 import type { Project } from "./model";
+import { sameReturn } from "./collaboration";
 
 // Identify the affected item without copying transcript passages or memo bodies.
 export function activity(before: Project, after: Project, dir = 0): string {
@@ -11,12 +12,36 @@ export function activity(before: Project, after: Project, dir = 0): string {
         names.slice(0, 3).join(", ") +
         (names.length > 3 ? " +" + (names.length - 3) : "")
       : "");
-  if ((before.team?.returns.length ?? 0) !== (after.team?.returns.length ?? 0))
-    return summary("Coding import", [
-      ((after.team?.returns.length ?? 0) > (before.team?.returns.length ?? 0)
-        ? after.team
-        : before.team)!.returns.at(-1)!.coder.name,
-    ]);
+  // Reopening reconstructs the previous revision with fresh object references.
+  // A transcript edit or deletion may also detach returns in the same save.
+  if (
+    before.team !== after.team &&
+    (before.docs === after.docs ||
+      (dir !== 0 &&
+        before.docs.length === after.docs.length &&
+        before.docs.every(
+          (d, i) => d.id === after.docs[i].id && d.text === after.docs[i].text,
+        )))
+  ) {
+    const [old, next] = dir < 0 ? [after, before] : [before, after];
+    const prior = old.team?.returns ?? [],
+      current = next.team?.returns ?? [];
+    const ids = new Set(current.map((r) => r.coder.id));
+    const removed = prior.find((r) => !ids.has(r.coder.id));
+    if (removed) return summary("Coding return removal", [removed.coder.name]);
+    const previous = new Map(prior.map((r) => [r.coder.id, r]));
+    const changed = current.find((r) => {
+      const old = previous.get(r.coder.id);
+      return !old || !sameReturn(old, r);
+    });
+    if (changed)
+      return summary(
+        current.length === prior.length
+          ? "Coding replacement"
+          : "Coding import",
+        [changed.coder.name],
+      );
+  }
   if (after.assignment?.coder && !before.assignment?.coder)
     return summary("Started coding", [after.assignment.coder.name]);
   if (before.docs.length !== after.docs.length) {

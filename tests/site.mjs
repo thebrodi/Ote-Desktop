@@ -64,9 +64,16 @@ try {
     }
     await open("guide.html");
     assert.equal(
-      await page.locator("#offline-coding a").getAttribute("href"),
+      await page
+        .locator("#offline-coding a[href$='.zip']")
+        .getAttribute("href"),
       `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-coding-example.zip`,
     );
+    for (const id of await page
+      .locator("article a[href^='#']")
+      .evaluateAll((links) => links.map((a) => a.hash))) {
+      assert.equal(await page.locator(id).count(), 1);
+    }
     assert.equal(
       await page
         .locator(

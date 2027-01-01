@@ -1,5 +1,6 @@
 import { useWindow } from "./WindowedList";
-import { Documents } from "./Library";
+import { Documents, SheetDialog } from "./Library";
+import { hasDraft, useDraft } from "./drafts";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   NotebookPen,
@@ -56,6 +57,7 @@ function Excerpt({ h, actions }: { h: Hit; actions: Actions }) {
   const [memo, write] = useState("");
   const [error, fail] = useState("");
   const [saving, lock] = useState(false);
+  useDraft("comparison", saving || !!(form && (memo.trim() || remove || add)));
   const doc = p.docs[h.j];
   const [before, after] = context(doc, h, n);
   function close() {
@@ -440,7 +442,10 @@ type Request =
   | { type: "source"; hit: Hit; revision: number }
   | { type: "config"; column: Column };
 type Snapshot = { type: "state"; p: Project; column: Column; revision: number };
-type Response = Snapshot | { type: "close" } | { type: "done"; error?: string };
+type Response =
+  | Snapshot
+  | { type: "close" | "requestClose" }
+  | { type: "done"; error?: string };
 function send(label: string, message: Response | Request) {
   return invoke<void>("relay", { label, message });
 }
@@ -456,8 +461,8 @@ export function Compare({
   bookmark,
   blocked,
 }: {
-  byCoder: boolean;
-  showCoders: (show: boolean) => void;
+  byCoder?: string;
+  showCoders: (id?: string) => void;
   reveal: (h: import("./memos").Passage) => void;
   blocked: boolean;
 } & Data) {
@@ -633,7 +638,13 @@ export function Compare({
     <select
       aria-label="Compare by"
       value={byCoder ? "Coders" : "Codes"}
-      onChange={(e) => showCoders(e.target.value === "Coders")}
+      onChange={(e) =>
+        showCoders(
+          e.target.value === "Coders"
+            ? p.team?.returns.at(-1)?.coder.id
+            : undefined,
+        )
+      }
     >
       <option>Codes</option>
       <option>Coders</option>
@@ -642,7 +653,9 @@ export function Compare({
   if (byCoder && p.team)
     return (
       <Coders
-        key={p.team.returns.length}
+        key={byCoder + "-" + p.team.returns.length}
+        initial={byCoder}
+        save={commit}
         p={p}
         selector={selector}
         source={reveal}
@@ -757,17 +770,25 @@ function Row({
 }
 export function Detached({ label }: { label: string }) {
   const [snapshot, load] = useState<Snapshot>();
+  const [closing, askClose] = useState(false);
   const [error, fail] = useState("");
   const pending = useRef<
     { resolve: () => void; reject: (e: string) => void } | undefined
   >(undefined);
-  function close() {
-    void invoke("comparison_window", { action: "close" });
+  function close(discard = false) {
+    if (pending.current) return;
+    if (!discard && hasDraft("comparison")) {
+      askClose(true);
+      return;
+    }
+    void invoke("comparison_window", { action: "close" }).catch((e) =>
+      fail(String(e)),
+    );
   }
   useLayoutEffect(() => {
     const sink = new Channel<Response>((r) => {
       if (r.type === "state") load(r);
-      else if (r.type === "close") close();
+      else if (r.type === "close" || r.type === "requestClose") close();
       else if (r.type === "done") {
         if (r.error) pending.current?.reject(r.error);
         else pending.current?.resolve();
@@ -791,10 +812,25 @@ export function Detached({ label }: { label: string }) {
   const list = hits(p, c);
   return (
     <section className="comparison detached">
+      {closing && (
+        <SheetDialog close={() => askClose(false)}>
+          <div className="exchange">
+            <h2>Save changes first?</h2>
+            <p>
+              Return to the passage to finish your changes before closing this
+              column.
+            </p>
+            <div className="exchange-row">
+              <button onClick={() => askClose(false)}>Keep editing</button>
+              <button onClick={() => close(true)}>Discard &amp; close</button>
+            </div>
+          </div>
+        </SheetDialog>
+      )}
       <div className="compare-bar">
         <strong>Ote · Compare</strong>
         <div className="space" />
-        <button onClick={close}>Return to main window</button>
+        <button onClick={() => close()}>Return to main window</button>
       </div>
       {error && (
         <div role="alert">

@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { X } from "lucide-react";
+import { details } from "./codebook";
 import { SheetDialog } from "./Library";
 import { type Project } from "./model";
 import type { Passage } from "./memos";
@@ -8,14 +10,17 @@ import {
   codingCopy,
   person,
   importReturn,
+  removeReturn,
   compareCoders,
   notesFor,
   people,
-  type Contribution,
+  type ReturnPreview,
 } from "./collaboration";
 import "./collaboration.css";
 
 type Common = { p: Project; close: () => void };
+const count = (n: number, unit: string) =>
+  n + " " + unit + (n === 1 ? "" : "s");
 export function ShareCoding({
   p,
   close,
@@ -76,6 +81,19 @@ export function ShareCoding({
         <h2>{done ? "Coding copy saved" : "Share for coding"}</h2>
         {done ? (
           <>
+            <div className="team-docs">
+              <strong>Shared documents · {selected.size}</strong>
+              {p.docs
+                .filter((d) => selected.has(d.id!))
+                .map((d) => (
+                  <div key={d.id}>{d.name}</div>
+                ))}
+            </div>
+            <small>
+              {coding ? "Existing coding included" : "No existing coding"} ·{" "}
+              {notes && all ? "Notes included" : "No notes"} ·{" "}
+              {secure ? "Passphrase protected" : "Unencrypted"}
+            </small>
             <p>
               Send the new .ote file to each coder. Ask them to open their own
               copy, enter their name and return the saved file.{" "}
@@ -130,6 +148,26 @@ export function ShareCoding({
                 ))}
               </div>
             </details>
+            {!!p.codes.length && (
+              <details>
+                <summary>Shared codebook · {p.codes.length}</summary>
+                <div className="team-docs">
+                  {p.codes.map((name, k) => {
+                    const info = details(p, k);
+                    return (
+                      <div key={k}>
+                        <strong>{name}</strong>
+                        {[info.definition, info.inclusion, info.exclusion]
+                          .filter(Boolean)
+                          .map((text, j) => (
+                            <div key={j}>{text}</div>
+                          ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
             <label>
               <input
                 type="checkbox"
@@ -152,6 +190,12 @@ export function ShareCoding({
               <small>
                 Notes can quote other interviews. Select all documents to
                 include them.
+              </small>
+            )}
+            {notes && all && (
+              <small>
+                Linked quotations from removed or changed passages are omitted.
+                Review typed notes and annotations for copied words.
               </small>
             )}
             <label>
@@ -214,7 +258,7 @@ export function CoderDialog({
   imported,
 }: {
   save: (next: Project) => Promise<void>;
-  returned?: Contribution;
+  returned?: ReturnPreview;
   encrypted: boolean;
   imported: () => void;
 } & Common) {
@@ -222,8 +266,13 @@ export function CoderDialog({
     [error, fail] = useState(""),
     [saving, wait] = useState(false);
   const enter = !returned || !p.team;
+  const replacement = returned?.replacing;
+  const prior =
+    replacement !== undefined ? p.team!.returns[replacement] : undefined;
   const existing = new Set(p.codes);
-  const added = returned?.codes.filter((c) => !existing.has(c)) ?? [];
+  const masked = new Set(returned?.masked);
+  const added =
+    returned?.codes.filter((c, k) => !existing.has(c) && !masked.has(k)) ?? [];
   const marks = returned?.docs.flatMap((d) => d.marks) ?? [];
   const coded = marks.filter((m) => "code" in m).length;
   return (
@@ -239,7 +288,7 @@ export function CoderDialog({
           wait(true);
           try {
             const next = returned
-              ? importReturn(p, returned, name)
+              ? importReturn(p, returned, name, !!prior)
               : { ...p, assignment: { ...p.assignment!, coder: person(name) } };
             await save(next);
             if (returned) imported();
@@ -249,14 +298,79 @@ export function CoderDialog({
           }
         }}
       >
-        <h2>{returned ? "Import coding" : "Who is coding?"}</h2>
+        <h2>
+          {prior
+            ? "Replace coding?"
+            : returned
+              ? "Import coding"
+              : "Who is coding?"}
+        </h2>
         {returned ? (
           <>
             <strong>{returned.coder.name}</strong>
+            {prior && (
+              <div>
+                This replaces the entire previous return from{" "}
+                <b>{people(p)[replacement! + 1].label}</b> (
+                {count(prior.docs.length, "document")}), including their notes.
+                Other coders stay unchanged.
+              </div>
+            )}
+            {!!returned.displaced.length && (
+              <strong>
+                The earlier return will lose coding for{" "}
+                {returned.displaced.join(", ")}.
+              </strong>
+            )}
             <div>
-              {returned.docs.length} documents · {coded} code assignments ·{" "}
-              {returned.memos.length} memos · {marks.length - coded} annotations
+              {count(returned.docs.length, "document")} ·{" "}
+              {count(coded, "assignment")} ·{" "}
+              {count(returned.memos.length, "memo")} ·{" "}
+              {count(marks.length - coded, "annotation")}
             </div>
+            {!!returned.skipped.length && (
+              <div className="team-docs">
+                <strong>Skipped · {returned.skipped.length}</strong>
+                {returned.skipped.map((d, k) => (
+                  <div key={k}>
+                    {d.name} · {d.reason}
+                  </div>
+                ))}
+              </div>
+            )}
+            {returned.limited && (
+              <div>
+                {returned.skipped.length
+                  ? "Only unchanged interviews match."
+                  : "This copy is from a different sharing round."}{" "}
+                Only coding ranges will be imported. Notes and definitions are
+                excluded. Codes outside your codebook get neutral labels and
+                cannot count as matches.
+              </div>
+            )}
+            {!!returned.quotations && (
+              <div>
+                Saved quotations left in the copy · {returned.quotations}
+              </div>
+            )}
+            {!!returned.differences.length && (
+              <details open>
+                <summary>
+                  Different definitions or rules · {returned.differences.length}
+                </summary>
+                <div className="team-docs">
+                  {returned.differences.map((d, k) => (
+                    <div key={k}>
+                      <strong>
+                        {d.name} · {d.field}
+                      </strong>
+                      <div>Yours · {d.owner || "(blank)"}</div>
+                      <div>Returned · {d.coder || "(blank)"}</div>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
             {!!added.length && (
               <details>
                 <summary>Additional codes · {added.length}</summary>
@@ -264,9 +378,9 @@ export function CoderDialog({
               </details>
             )}
             <small>
-              View this contribution separately in Compare → Coders. Your
-              coding, reports and codebook stay unchanged. Shared transcripts
-              will be read-only to keep passages aligned.
+              View this contribution separately in Compare → Coders. Your coding
+              and codebook stay unchanged. Comparisons use exact code names and
+              ranges, even when definitions differ.
             </small>
             {!encrypted && (
               <strong>
@@ -289,7 +403,8 @@ export function CoderDialog({
             </div>
             <small>
               Work on your own copy. Only your added coding, annotations and
-              memos will be compared. Return the saved .ote file when finished.{" "}
+              memos will be compared. Saved quotations stay in your copy. Return
+              the saved .ote file when finished.{" "}
               {p.assignment?.allowNew
                 ? "You can add new codes."
                 : "Use the supplied codes."}
@@ -322,7 +437,11 @@ export function CoderDialog({
             className="primary"
             disabled={saving || (enter && !name.trim())}
           >
-            {returned ? "Import coding" : "Start coding"}
+            {prior
+              ? "Replace coding"
+              : returned
+                ? "Import coding"
+                : "Start coding"}
           </button>
         </div>
       </form>
@@ -332,16 +451,26 @@ export function CoderDialog({
 
 export function Coders({
   p,
+  save,
+  initial,
   selector,
   source,
 }: {
   p: Project;
+  save: (next: Project) => Promise<void>;
+  initial: string;
   selector: ReactNode;
   source: (h: Passage) => void;
 }) {
   const names = people(p);
+  const [removing, ask] = useState<number>();
+  const [saving, wait] = useState(false),
+    [error, fail] = useState("");
   const [left, L] = useState(0),
-    [right, R] = useState(names.length - 1),
+    [right, R] = useState(() => {
+      const i = names.findIndex((c) => c.id === initial);
+      return i > 0 ? i : names.length - 1;
+    }),
     [filter, F] = useState("All");
   const { rows, common } = useMemo(
     () => compareCoders(p, left, right),
@@ -363,6 +492,53 @@ export function Coders({
   );
   return (
     <section className="comparison team-compare">
+      {removing !== undefined && (
+        <SheetDialog
+          close={() => {
+            if (!saving) ask(undefined);
+          }}
+        >
+          <form
+            className="team-sheet"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              wait(true);
+              try {
+                await save(removeReturn(p, names[removing].id));
+              } catch (e) {
+                fail(String(e));
+                wait(false);
+              }
+            }}
+          >
+            <h2>Remove coding return?</h2>
+            <div>
+              Remove all imported coding and notes from{" "}
+              <b>{names[removing].label}</b> in this project? Your coding and
+              the original file stay unchanged. Earlier revisions and backups
+              may still include the return.
+            </div>
+            {error && (
+              <div className="team-error" role="alert">
+                {error}
+              </div>
+            )}
+            <div className="row">
+              <div className="space" />
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => ask(undefined)}
+              >
+                Cancel
+              </button>
+              <button className="primary" disabled={saving}>
+                Remove return
+              </button>
+            </div>
+          </form>
+        </SheetDialog>
+      )}
       <div className="compare-bar">
         {selector}
         <select
@@ -411,6 +587,17 @@ export function Coders({
               p.team!.returns[index - 1].mode === "Collaborative" && (
                 <small>Additions only</small>
               )}
+            {index > 0 && (
+              <button
+                title={"Remove return from " + names[index].label}
+                onClick={() => {
+                  fail("");
+                  ask(index);
+                }}
+              >
+                <X />
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -472,7 +659,11 @@ export function Coders({
                           return (
                             <div key={i}>
                               <strong
-                                title={(layer ?? p).details?.[id]?.definition}
+                                title={
+                                  m.masked
+                                    ? "Original label omitted. This code cannot count as a match."
+                                    : (layer ?? p).details?.[id]?.definition
+                                }
                               >
                                 {m.name}
                               </strong>

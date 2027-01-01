@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordReplacement } from "./changes";
 import { pieces, edit } from "./model";
 const d = {
   name: "test",
@@ -110,4 +111,157 @@ test("a replacement that shares letters retains its new ending", () => {
     edit(d, "Anna felt lonely. Anna left.").previews[0].after,
     "felt lonely",
   );
+});
+
+test("numbered pseudonyms, neighbouring names, punctuation and Unicode stay inside their own links", () => {
+  const text = "🌱 Dr. Smith Li Anna-Liisa met Tapani Virtanen.\nLi went home.";
+  const next =
+    "🌱 [P1] Interviewee 12 P7 met Participant 1.\nInterviewee 12 went home.";
+  const passages = [
+    ["Dr. Smith", "[P1]"],
+    ["Li", "Interviewee 12"],
+    ["Anna-Liisa", "P7"],
+    ["Li Anna-Liisa", "Interviewee 12 P7"],
+    ["met", "met"],
+    ["Tapani Virtanen", "Participant 1"],
+    ["Tapani Virtanen.\nLi", "Participant 1.\nInterviewee 12"],
+    ["went home.", "went home."],
+  ];
+  const marks = passages.map(([s], code) => ({
+    start: text.indexOf(s),
+    end: text.indexOf(s) + s.length,
+    code,
+  }));
+  const r = edit({ name: "Example", text, marks }, next);
+  assert.equal(r.removed, 0);
+  assert.equal(r.affected, 6);
+  assert.deepEqual(
+    r.doc.marks.map((m) => next.slice(m.start, m.end)),
+    passages.map((p) => p[1]),
+  );
+});
+
+test("a reused pseudonym between a removal and insertion goes to review even if the spelling still matches", () => {
+  const text =
+    "Helsinki city Maria city asked well alone Anna-Liisa was I Tapani Virtanen me.";
+  const start = text.indexOf("Maria");
+  const next =
+    "Maria city P7 city asked well alone Anonymous Person was I P7 me.";
+  const d = {
+    name: "Notes",
+    text,
+    marks: [{ start, end: start + 5, code: 0 }],
+  };
+  const proposed = edit(d, next);
+  assert.equal(proposed.previews[0].before, "Maria");
+  const fixed = edit(
+    d,
+    next,
+    undefined,
+    new Map([[0, { start: 11, end: 13 }]]),
+  );
+  assert.equal(fixed.previews[0].after, "P7");
+  assert.deepEqual(fixed.doc.marks, [{ code: 0, start: 11, end: 13 }]);
+});
+
+test("a researcher can correct individual proposed deletions and restore a coding, annotation or quotation", () => {
+  const text = "🌱 Anna spoke",
+    span = { start: 3, end: 7 };
+  const d = {
+    id: "a",
+    name: "A",
+    text,
+    marks: [
+      { ...span, code: 0 },
+      { ...span, memo: "Annotation" },
+    ],
+    quotations: [
+      {
+        ...span,
+        original: "Anna",
+        kind: "Illustrative" as const,
+        note: "",
+        collection: "A",
+      },
+    ],
+  };
+  const next = "🌱 spoke";
+  const memo = {
+    id: "m",
+    folder: "",
+    project: true,
+    tags: "",
+    title: "A",
+    body: {
+      type: "doc",
+      content: [
+        { type: "evidence", attrs: { ...span, original: "Anna", target: "a" } },
+      ],
+    },
+  };
+  assert.equal(edit(d, next, [memo]).removed, 2);
+  const fixed = edit(
+    d,
+    next,
+    [memo],
+    new Map([0, 1, 2, 3].map((i) => [i, { start: 3, end: 8 }])),
+  );
+  assert.equal(fixed.removed, 0);
+  assert.deepEqual(
+    fixed.previews.map((p) => p.after),
+    Array(4).fill("spoke"),
+  );
+  assert.equal(fixed.doc.quotations![0].original, "Anna");
+  assert.equal(fixed.memos![0].body.content![0].attrs!.original, "Anna");
+  assert.throws(
+    () => edit(d, next, [memo], new Map([[0, { start: 1, end: 3 }]])),
+    /complete passage/,
+  );
+});
+
+test("selected occurrences are exact even when a pseudonym already belongs to someone else", () => {
+  const text = "🌱 Anna Maria Anna.";
+  const d = {
+    name: "A",
+    text,
+    marks: [
+      { code: 0, start: 3, end: 7 },
+      { code: 1, start: 8, end: 13 },
+      { code: 2, start: 14, end: 18 },
+    ],
+  };
+  const a = "🌱 Anna P Anna.";
+  const b = "🌱 Anna P7 Anna.";
+  const c = "🌱 Maria P7 Anna.";
+  let recorded = recordReplacement([], { start: 8, end: 13 }, text, a);
+  recorded = recordReplacement(recorded, { start: 9, end: 9 }, a, b);
+  recorded = recordReplacement(recorded, { start: 3, end: 7 }, b, c);
+  const r = edit(d, c, undefined, undefined, recorded);
+  assert.deepEqual(
+    r.doc.marks.map((m) => c.slice(m.start, m.end)),
+    ["Maria", "P7", "Anna"],
+  );
+  assert.equal(r.affected, 2);
+  assert.equal(
+    recordReplacement([], { start: 0, end: text.length }, text, c),
+    undefined,
+  );
+  assert.equal(recordReplacement([], { start: 3, end: 7 }, text, a), undefined);
+});
+
+test("deleting one of two identical words reviews both possible occurrences unless the editor captured which one", () => {
+  const text = "Lee Lee.",
+    next = "Lee.";
+  const d = {
+    name: "A",
+    text,
+    marks: [
+      { code: 0, start: 0, end: 3 },
+      { code: 1, start: 4, end: 7 },
+    ],
+  };
+  assert.equal(edit(d, next).affected, 2);
+  const recorded = recordReplacement([], { start: 0, end: 4 }, text, next);
+  const r = edit(d, next, undefined, undefined, recorded);
+  assert.deepEqual(r.doc.marks, [{ code: 1, start: 0, end: 3 }]);
 });

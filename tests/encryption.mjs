@@ -10,16 +10,30 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript(() => {
     let project = { docs: [], codes: [] };
+    let opening = false;
     window.calls = [];
     window.__TAURI_INTERNALS__ = {
       invoke: async (cmd, args = {}) => {
         if (cmd === "project" && args.password === "zzzzzzzzzzzzzzzz")
           throw "Passphrase: too predictable.";
         window.calls.push([cmd, !!args.password, !!args.encryptedCopy]);
-        if (cmd === "project" && !args.data) return { locked: true };
+        if (cmd === "project" && !args.data) {
+          opening = true;
+          return { locked: true };
+        }
         if (cmd === "project") project = JSON.parse(args.data);
         if (cmd === "unlock" && args.password !== "practice only 2026")
           throw Error("Could not unlock this project.");
+        if (cmd === "unlock" && opening) {
+          opening = false;
+          return {
+            data: project,
+            path: "Test.ote",
+            encrypted: true,
+            notice:
+              "This project is already open in another Ote window. Different encrypted file at a known path. An older revision of this project was opened.",
+          };
+        }
         if (cmd === "recovery")
           return args.action === "restore"
             ? { locked: true, restore: true }
@@ -67,9 +81,17 @@ try {
   await fill("incorrect");
   await click("Unlock");
   await page.getByText(/Could not unlock/).waitFor();
+  assert.equal(await page.getByText(/already open/).count(), 0);
   await fill("practice only 2026");
   await click("Unlock");
   await modal.waitFor({ state: "detached" });
+  const notice = page.getByRole("alert");
+  assert.match(
+    await notice.innerText(),
+    /already open.*Different encrypted file.*older revision/,
+  );
+  await notice.getByRole("button").click();
+  await notice.waitFor({ state: "detached" });
   await menu();
   await click("Recent & backups");
   await page.getByText(/Restore copy ·/).click();
@@ -77,6 +99,7 @@ try {
   await fill("practice only 2026");
   await click("Unlock");
   await modal.waitFor({ state: "detached" });
+  assert.equal(await notice.count(), 0);
   await menu();
   await click("Copy with new passphrase");
   await click("Cancel");
@@ -96,7 +119,7 @@ try {
     .getByRole("button", { name: "New project", exact: true })
     .waitFor();
   console.log(
-    "Passphrase checks, encrypted Save as, retry, restore, cancel and close passed",
+    "Passphrase checks, encrypted Save as, retry, open warnings, restore, cancel and close passed",
   );
 } finally {
   await browser.close();

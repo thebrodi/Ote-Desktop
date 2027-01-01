@@ -27,7 +27,7 @@ try {
           return { path: "Study.ote", data: a.data ? JSON.parse(a.data) : p };
         if (cmd === "recovery")
           return a.action === "restore"
-            ? p
+            ? { path: "Restored.ote", data: p, encrypted: false }
             : {
                 folder: "Local",
                 recent: [],

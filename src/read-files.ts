@@ -3,6 +3,15 @@ import { normalize } from "./documents";
 import { decodeText, type Encoding } from "./textEncoding";
 import Papa from "papaparse";
 import { unpack, maxBytes, xmlText } from "./archive";
+import {
+  child,
+  documentParts,
+  parsePart,
+  officeNS,
+  textNS,
+  wordVisibility,
+  odtVisibility,
+} from "./import-visibility";
 export type Input = { file: File; path: string; encoding?: Encoding };
 export type Batch = {
   entries: Entry[];
@@ -13,18 +22,24 @@ export type Batch = {
 function word(bytes: Uint8Array, issues: string[], name: string) {
   const notes = new Set<string>();
   const note = (s: string) => notes.add(s);
-  const files = unpack(bytes, (path) => {
+  const headers = "Headers and footers omitted.";
+  const files = documentParts(bytes, (path) => {
     if (/^word\/(footnotes|endnotes)\.xml$/.test(path))
       note("Footnotes and endnotes omitted.");
     if (path === "word/comments.xml") note("Comments omitted.");
-    return path === "word/document.xml";
+    if (/^word\/(header|footer)[^/]*\.xml$/.test(path)) note(headers);
+    return (
+      path === "word/document.xml" ||
+      path === "word/styles.xml" ||
+      path === "word/_rels/document.xml.rels"
+    );
   });
   const xml = files["word/document.xml"];
   if (!xml) throw Error("Missing Word document body");
-  const tree = new DOMParser().parseFromString(xmlText(xml), "application/xml");
-  const ns = tree.documentElement.namespaceURI;
+  const tree = parsePart(xml, "Word document");
+  const ns = tree.namespaceURI ?? "";
   if (
-    tree.querySelector("parsererror") ||
+    tree.localName !== "document" ||
     !ns ||
     ![
       "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
@@ -32,8 +47,14 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
     ].includes(ns)
   )
     throw Error("Unreadable Word document");
-  const body = tree.getElementsByTagNameNS(ns, "body")[0];
+  const body = child(tree, ns, "body");
   if (!body) throw Error("Missing Word document body");
+  const visibility = wordVisibility(ns, files);
+  if (
+    body.getElementsByTagNameNS(ns, "headerReference").length ||
+    body.getElementsByTagNameNS(ns, "footerReference").length
+  )
+    note(headers);
   const mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
   const revisions =
     "Tracked changes present. Imported the revised wording, omitting deleted and moved-from text.";
@@ -45,7 +66,13 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
     ["softHyphen", "\u00ad"],
   ]);
   // Visit each paragraph once. Nested text boxes have their own paragraphs.
-  function visit(el: Element, out: string[], inline: boolean, depth: number) {
+  function visit(
+    el: Element,
+    out: string[],
+    inline: boolean,
+    depth: number,
+    hidden = 0,
+  ) {
     if (depth > 256)
       throw Error("Word document nesting exceeds the import limit");
     const tag = el.localName;
@@ -54,17 +81,45 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
       const choice =
         options.find((c) => c.localName === "Choice") ??
         options.find((c) => c.localName === "Fallback");
-      if (choice) visit(choice, out, inline, depth + 1);
+      if (choice) visit(choice, out, inline, depth + 1, hidden);
       return;
     }
     if (el.namespaceURI === ns) {
       switch (tag) {
+        case "r":
+          if (visibility.run(el, hidden)) {
+            note("Hidden text omitted. Check the surrounding words.");
+            return;
+          }
+          break;
+        case "sym":
+          note("Font-specific symbols omitted. Check the surrounding words.");
+          return;
+        case "tbl":
+          hidden |= visibility.table(el);
+          break;
+        case "tr":
+        case "tc":
+          if (
+            child(
+              child(el, ns, tag + "Pr"),
+              ns,
+              tag === "tr" ? "del" : "cellDel",
+            )
+          ) {
+            note(revisions);
+            return;
+          }
+          break;
+        case "trPr":
+        case "tcPr":
         case "pPr":
         case "rPr":
         case "tblPr":
         case "sectPr":
           return;
         case "del":
+        case "delText":
         case "moveFrom":
           note(revisions);
           return;
@@ -82,7 +137,9 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
           return;
         case "p": {
           const parts: string[] = [];
-          for (const child of el.children) visit(child, parts, true, depth + 1);
+          hidden |= visibility.paragraph(el);
+          for (const child of el.children)
+            visit(child, parts, true, depth + 1, hidden);
           out.push(parts.join(""));
           return;
         }
@@ -90,7 +147,7 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
           note("Text boxes included at their anchor. Check reading order.");
           const lines: string[] = [];
           for (const child of el.children)
-            visit(child, lines, false, depth + 1);
+            visit(child, lines, false, depth + 1, hidden);
           out.push(lines.join("\n"));
           return;
         }
@@ -111,7 +168,8 @@ function word(bytes: Uint8Array, issues: string[], name: string) {
         }
       }
     }
-    for (const child of el.children) visit(child, out, inline, depth + 1);
+    for (const child of el.children)
+      visit(child, out, inline, depth + 1, hidden);
   }
   const paragraphs: string[] = [];
   visit(body, paragraphs, false, 0);
@@ -238,7 +296,7 @@ export async function readFiles(inputs: Input[]): Promise<Batch> {
       }
       const text = (
         ext === "odt"
-          ? odt(bytes)
+          ? odt(bytes, issues, name)
           : ext === "docx"
             ? word(bytes, issues, name)
             : ext === "pdf"
@@ -291,33 +349,118 @@ export async function dropped(items: DataTransferItem[]) {
   return inputs;
 }
 
-function odt(bytes: Uint8Array) {
-  const part = unpack(bytes, (name) => name === "content.xml")["content.xml"];
-  if (!part) throw Error("Missing OpenDocument body");
-  const doc = new DOMParser().parseFromString(xmlText(part), "application/xml");
-  const body = doc.getElementsByTagNameNS(
-    "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
-    "text",
-  )[0];
+function odt(bytes: Uint8Array, issues: string[], name: string) {
+  const files = documentParts(
+    bytes,
+    (path) => path === "content.xml" || path === "styles.xml",
+  );
+  if (!files["content.xml"]) throw Error("Missing OpenDocument body");
+  const root = parsePart(files["content.xml"], "OpenDocument");
+  const body = child(child(root, officeNS, "body"), officeNS, "text");
   if (!body) throw Error("Unreadable OpenDocument");
-  const ns = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+  const hidden = odtVisibility(root, files["styles.xml"]);
+  const notes = new Set<string>();
+  const paragraphs: string[] = [];
+  const omitted = "Hidden text omitted. Check the surrounding words.";
   let spaces = 0;
-  for (const el of Array.from(body.getElementsByTagNameNS(ns, "*"))) {
-    if (el.localName === "tab") el.replaceWith("\t");
-    if (el.localName === "line-break") el.replaceWith("\n");
-    if (el.localName === "s") {
-      const count = Number(el.getAttributeNS(ns, "c") ?? 1);
-      if (
-        !Number.isSafeInteger(count) ||
-        count < 1 ||
-        (spaces += count) > maxBytes
-      )
-        throw Error("Invalid space count");
-      el.replaceWith(" ".repeat(count));
+  // Read only paragraph and heading text, pruning whole subtrees before
+  // collecting words. Comments and tracked deletions can have paragraphs
+  // of their own, sometimes nested within a visible sentence.
+  function visit(el: Element, depth: number, parts?: string[]) {
+    if (depth > 256)
+      throw Error("OpenDocument nesting exceeds the import limit");
+    const tag = el.localName;
+    let paragraph = false;
+    if (el.namespaceURI === officeNS) {
+      if (tag === "annotation" || tag === "annotation-end") {
+        notes.add("Comments omitted.");
+        return;
+      }
+      if (tag !== "text") return;
+    } else if (el.namespaceURI === textNS) {
+      switch (tag) {
+        case "tracked-changes":
+        case "changed-region":
+        case "deletion":
+        case "change":
+        case "change-start":
+        case "change-end":
+          notes.add(
+            "Tracked changes present. Imported the revised wording, omitting deleted text.",
+          );
+          return;
+        case "note":
+        case "note-body":
+        case "note-citation":
+          notes.add("Footnotes and endnotes omitted.");
+          return;
+        case "p":
+        case "h":
+          paragraph = true;
+          break;
+        case "s": {
+          if (!parts) return;
+          const count = Number(el.getAttributeNS(textNS, "c") ?? 1);
+          if (
+            !Number.isSafeInteger(count) ||
+            count < 1 ||
+            (spaces += count) > maxBytes
+          )
+            throw Error("Invalid space count");
+          parts.push(" ".repeat(count));
+          return;
+        }
+        case "tab":
+        case "line-break":
+          parts?.push(tag === "tab" ? "\t" : "\n");
+          return;
+      }
+      if (hidden(el, paragraph)) {
+        notes.add(omitted);
+        return;
+      }
+    }
+    const out = paragraph ? [] : parts;
+    for (const node of el.childNodes) {
+      if (node instanceof Element) {
+        visit(node, depth + 1, out);
+      } else if (
+        out &&
+        el.namespaceURI === textNS &&
+        (node.nodeType === Node.TEXT_NODE ||
+          node.nodeType === Node.CDATA_SECTION_NODE)
+      ) {
+        out.push(node.nodeValue ?? "");
+      }
+    }
+    if (paragraph) {
+      const text = out!.join("");
+      if (parts) parts.push(text);
+      else paragraphs.push(text);
     }
   }
-  return Array.from(body.getElementsByTagNameNS(ns, "*"))
-    .filter((e) => ["p", "h"].includes(e.localName))
-    .map((e) => e.textContent)
-    .join("\n");
+  // A hidden-paragraph field applies to its whole paragraph, including
+  // words before the field. Classify it before collecting any text.
+  for (const field of Array.from(
+    body.getElementsByTagNameNS(textNS, "hidden-paragraph"),
+  )) {
+    if (!hidden(field, false)) continue;
+    let depth = 0;
+    for (let p = field.parentElement; p && p !== body; p = p.parentElement) {
+      if (++depth > 256)
+        throw Error("OpenDocument nesting exceeds the import limit");
+      if (p.namespaceURI === officeNS) break;
+      if (
+        p.namespaceURI === textNS &&
+        (p.localName === "p" || p.localName === "h")
+      ) {
+        p.remove();
+        notes.add(omitted);
+        break;
+      }
+    }
+  }
+  visit(body, 0);
+  for (const message of notes) issues.push(name + " · " + message);
+  return paragraphs.join("\n");
 }

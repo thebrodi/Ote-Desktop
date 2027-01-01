@@ -1,4 +1,4 @@
-import { changes, remap } from "./changes";
+import { changes, remap, exactReplacements, type ChangeRange } from "./changes";
 import { nodes, mapMemos, type Memo } from "./memos";
 export type Span = { start: number; end: number };
 export type Mark = Span & ({ code: number } | { memo: string });
@@ -27,6 +27,8 @@ export type Doc = {
   marks: Mark[];
 };
 export type Project = {
+  // Rotated on withdrawal. Copies made earlier may only return coding ranges.
+  codingRound?: string;
   assignment?: import("./collaboration").Assignment;
   team?: import("./collaboration").Team;
   history?: { date: string; event: string }[];
@@ -67,33 +69,59 @@ export function pieces(d: Doc, extra?: Span) {
     marks: d.marks.filter((m) => m.start <= points[i] && m.end >= end),
   }));
 }
-export function edit(d: Doc, text: string, memos?: Memo[]) {
-  const linkedMemo =
-    d.id &&
-    memos?.some((m) =>
-      nodes(m.body).some(
-        (n) => n.type === "evidence" && n.attrs?.target === d.id,
-      ),
-    );
-  const edits =
-    d.marks.length || d.quotations?.length || linkedMemo
-      ? changes(d.text, text)
-      : [];
+export function edit(
+  d: Doc,
+  text: string,
+  memos?: Memo[],
+  corrections = new Map<number, Span>(),
+  recorded?: ChangeRange[],
+) {
+  const boundaries = new Set<number>();
+  function track(m: Span) {
+    boundaries.add(m.start);
+    boundaries.add(m.end);
+  }
+  d.marks.forEach(track);
+  d.quotations?.forEach(track);
+  if (d.id)
+    for (const memo of memos ?? [])
+      for (const n of nodes(memo.body))
+        if (n.type === "evidence" && n.attrs?.target === d.id)
+          track(n.attrs as Span);
+  const edits = boundaries.size
+    ? (exactReplacements(recorded, boundaries) ??
+      changes(d.text, text, boundaries))
+    : [];
   const previews: {
     before: string;
     after: string;
     kind: string;
     start: number;
+    proposed: Span;
   }[] = [];
   function relocate<T extends Span>(m: T, kind: string) {
-    const { start, end, affected } = remap(m, edits, text);
-    if (affected)
+    const mapped = remap(m, edits);
+    // Review entries follow the original links, including ones whose proposed
+    // text disappeared. A correction can restore just that link before save.
+    const { start, end } =
+      (mapped.affected && corrections.get(previews.length)) || mapped;
+    if (mapped.affected) {
+      if (
+        start < 0 ||
+        start > end ||
+        end > text.length ||
+        /[\uDC00-\uDFFF]/.test(text[start] ?? "") ||
+        /[\uDC00-\uDFFF]/.test(text[end] ?? "")
+      )
+        throw Error("Select a complete passage in the revised transcript.");
       previews.push({
         before: d.text.slice(m.start, m.end),
         after: text.slice(start, end),
         kind,
         start: m.start,
+        proposed: { start, end },
       });
+    }
     return start === m.start && end === m.end ? m : { ...m, start, end };
   }
   const marks = d.marks
@@ -111,6 +139,7 @@ export function edit(d: Doc, text: string, memos?: Memo[]) {
     doc: { ...d, text, marks, quotations },
     affected: previews.length,
     previews,
+    corrections,
     removed: d.marks.length - marks.length,
   };
 }

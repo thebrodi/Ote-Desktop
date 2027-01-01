@@ -7,7 +7,7 @@
       name="description"
       content="Ote is a free, open-source desktop application for coding interviews, comparing passages and writing research memos offline."
     />
-    <title>User guide · Ote 0.4.0</title>
+    <title>User guide · Ote 0.4.1</title>
     <link rel="icon" href="assets/ote.svg" />
     <link rel="stylesheet" href="site.css" />
     <script defer src="site.js"></script>
@@ -28,8 +28,7 @@
           type="search"
           aria-label="Search guide"
           placeholder="Search the guide"
-        /><a href="#setup">Setup</a
-        ><a href="#try-the-prototype">Try the prototype</a
+        /><a href="#setup">Setup</a><a href="#try-the-prototype">Try Ote</a
         ><a href="#passphrases">Passphrases</a
         ><a href="#saving-and-recovery">Saving and recovery</a
         ><a href="#refi-qda-project-exchange">REFI-QDA Project exchange</a
@@ -46,33 +45,44 @@
         ><a href="#development">Development</a>
       </aside>
       <article>
-        <h1>Ote 0.4.0 user guide</h1>
+        <h1>Ote 0.4.1 user guide</h1>
         <p hidden id="empty">No sections found. Try “codes” or “backup”.</p>
         <section id="setup">
           <h2>Setup</h2>
           <p>
-            <strong>Use fictional data only.</strong> Ote 0.4.0 is a public
-            pre-release. Before opening your download, compare its SHA-256 with
+            <strong>Use fictional data only.</strong> Ote 0.4.1 is a release
+            candidate. Before opening your download, compare its SHA-256 with
             the checksums on the
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1"
               >GitHub release page</a
             >. If they differ, stop.
           </p>
           <p>
-            In 0.4.0 you can <a href="#offline-coding">share a coding copy</a>,
+            You can <a href="#offline-coding">share a coding copy</a>,
             <a href="#passphrases">encrypt and lock a project</a> and
             <a href="#saving-and-recovery">review older backups</a>. If you need
             to keep an encrypted 0.2 file compatible with that version, choose
             <strong>Save as</strong> before editing. The first saved change
             upgrades the file.
           </p>
+          <h3>What changed in 0.4.1</h3>
+          <p>
+            Ote checks for unfinished drafts when you quit and warns when
+            another window has the same project open. You can
+            <a href="#saving-and-recovery"
+              >recover a failed save or make a withdrawal copy</a
+            >
+            and <a href="#return-review">review corrected coding</a>. Recheck
+            earlier imports and shared copies separately. Updating Ote leaves
+            their contents unchanged.
+          </p>
           <h3>Windows x64</h3>
           <p>
             Check Settings → System → About for an x64 system. Use a supported
             Windows version with Microsoft Edge WebView2 Runtime.
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.msi"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-Windows-x64.msi"
               >Download Ote for Windows x64 (MSI)</a
             >.
           </p>
@@ -93,13 +103,12 @@
           <h3>Apple Silicon Macs</h3>
           <p>
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.dmg"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-macOS-arm64.dmg"
               >Download Ote for Apple Silicon (DMG)</a
-            >. On an approved M-series Mac, open the disk image, drag Ote to
-            Applications, then eject the disk image. Open Ote from Applications.
-            This build uses an ad hoc signature and has not been notarised by
-            Apple. If macOS blocks it, leave security settings enabled and check
-            with your administrator.
+            >. Open the disk image, drag Ote to Applications, then eject the
+            image. Open Ote from Applications. This release signs the entire app
+            locally. Apple has not notarised it, so macOS may block it. Leave
+            security settings enabled if it does.
           </p>
           <h3 id="manual-updates">Manual updates</h3>
           <p>
@@ -118,22 +127,21 @@
             have checked your projects in the new version.
           </p>
           <p>
-            The original ZIPs are also available on GitHub. The Windows ZIP
-            includes the MSI and an offline guide. The Mac ZIP contains the same
-            app as the disk image.
+            ZIP packages are also available on GitHub. The Windows ZIP includes
+            the MSI and an offline guide. The Mac ZIP contains the same app as
+            the disk image.
           </p>
         </section>
         <section id="try-the-prototype">
-          <h2>Try the prototype</h2>
+          <h2>Try Ote</h2>
           <p>
             Choose <strong>Try a fictional interview</strong> to save a new
-            sample project, or <strong>New project</strong> to start empty.
-            Choose a name. Confirming <strong>Replace</strong> overwrites an
-            existing Ote project, including its undo history. Import a UTF-8 TXT
-            file, select a passage and click a code or create one. Select
-            another passage to attach a memo. With no selection, click a code to
-            retrieve its passages across documents. Click an excerpt to jump
-            back.
+            sample project, or <strong>New project</strong> to start empty. Use
+            a fresh filename. Replacing an unencrypted project resets its undo
+            history. Import a UTF-8 TXT file, select a passage and click a code
+            or create one. Select another passage to attach a memo. With no
+            selection, click a code to retrieve its passages across documents.
+            Click an excerpt to jump back.
           </p>
           <p>
             Turn <strong>Edit text</strong> on to correct a transcript in place.
@@ -146,11 +154,29 @@
             preceding revision, which may contain text removed during editing.
           </p>
           <p>
-            The prototype stores JSON snapshots in SQLite with UTF-16 offsets
-            and LF line endings. Browser tests cover 6,000 short survey answers,
-            200 interviews with 100 assignments each, and a single interview
-            with 1,500 assignments. These are separate synthetic tests. Saving
-            still sends a full project snapshot. Test a fictional project of
+            Select a name and type its replacement directly. Ote can use the
+            selection to distinguish identical names. Pasting a whole revision
+            leaves Ote to estimate the boundaries. Check each link’s wording and
+            position, especially with adjacent names. Click
+            <strong>Adjust</strong>, select the intended words in the revised
+            transcript and click <strong>Use selection</strong> to correct a
+            link. Check any removals before saving. Quotations keep their
+            original wording. Anonymise before import where possible.
+          </p>
+          <p>
+            Ote checks for unfinished work when you request Quit. Save
+            annotations and code names from the prompt or choose
+            <strong>Keep editing</strong>. Finish changes in Compare, detached
+            windows and Queries in their own editors. A failed save keeps the
+            draft open. Drafts stay in memory and can be lost on forced exit,
+            restart or power failure.
+          </p>
+          <p>
+            Ote stores JSON snapshots in SQLite with UTF-16 offsets and LF line
+            endings. Browser tests cover 6,000 short survey answers, 200
+            interviews with 100 assignments each, and a single interview with
+            1,500 assignments. These are separate synthetic tests. Saving still
+            sends a full project snapshot. Test a fictional project of
             comparable size on your computer first. Blank attributes are missing
             values, including in negated comparisons. Exact duplicate
             assignments count once per code and passage. QDPX import reports how
@@ -200,11 +226,19 @@
             Save as before editing to keep the 0.2 original. New encrypted
             files, backups and restored copies receive separate authenticated
             file IDs. If Ote reports an older revision or a changed identity,
-            stop and check the file against your independent backups.
+            stop and check the file against your independent backups. Ote warns
+            once when a different protected file takes the same name and
+            location. It keeps checking each file for older revisions.
           </p>
         </section>
         <section id="saving-and-recovery">
           <h2>Saving and recovery</h2>
+          <p>
+            Edit a project in one window at a time. Ote warns if the same file
+            is open in another Ote instance under your local profile. Other
+            computers and earlier versions can go undetected. Choose
+            <strong>Save as</strong> to work on a separate copy.
+          </p>
           <p>
             Open <strong>Project → Recent &amp; backups</strong> or choose
             <strong>Recent &amp; backups</strong> on the start screen. Choose a
@@ -215,9 +249,9 @@
           <p>
             Completed actions save to the working file. Ote backs up the
             original project before the first change of each session. If that
-            backup fails, the change cannot be saved. Further changes trigger
-            backups at five-minute intervals. Ote also backs up changed projects
-            when you close them or switch projects.
+            backup fails, the original stays unchanged. After five minutes, the
+            next saved action triggers another backup. Ote also backs up changed
+            projects when you close them or switch projects.
             <strong>Back up now</strong> saves the current committed state
             immediately. Finish text edits and memo drafts first. Ote also backs
             up an existing project before replacing it. There is no automatic
@@ -240,6 +274,38 @@
             If the list is unavailable, choose <strong>Open project</strong> and
             open the backup .ote directly, then use <strong>Save as</strong>.
             Opening a backup directly allows changes to that copy.
+          </p>
+          <h3>Recovery and withdrawal</h3>
+          <p>
+            If a save fails, choose Yes to save the attempted change under a
+            fresh filename with the same protection. Ote reads back the file
+            before switching. If you cancel, keep the draft open. When a final
+            backup fails, you can stay in the project and use
+            <strong>Save as</strong>. Check the backup location and make a fresh
+            backup before continuing.
+          </p>
+          <p>
+            <strong>Recent &amp; backups</strong> flags unlisted files in known
+            backup folders. Keep related database files together. Review these
+            separately because Ote cannot tell which project they belong to.
+            Check any unavailable or older locations too.
+          </p>
+          <p>
+            Ordinary removal keeps Undo. For an editable interview, choose
+            <strong>… → Remove document → Withdrawal copy…</strong>. Check the
+            suggested replacements for code names that match the participant’s
+            words. Save a new encrypted project without that interview, its
+            coding, annotations, saved quotations or linked memo excerpts. The
+            copy omits activity history, earlier revisions and empty folders. In
+            the owner’s project it also removes the interview from every return.
+            See <a href="#return-review">how earlier returns are handled</a>.
+          </p>
+          <p>
+            Reopen and verify the new file and a new backup. Check other
+            interviews, code definitions, memos, queries and coder returns for
+            copied text. The original still contains the interview and may
+            receive a final backup. Follow the study’s retention plan for old
+            files, exports, synced storage and every coder’s copies and backups.
           </p>
         </section>
         <section id="refi-qda-project-exchange">
@@ -341,12 +407,23 @@
             decoding fails, retry with Windows-1252 or the matching UTF-16
             encoding and check the preview. Ote reads UTF-8 TXT, Markdown as
             plain text, OpenDocument text (ODT), the main text of DOCX,
-            selectable PDF, CSV and XLSX. For Word files, Ote imports the
-            revised text and places text boxes at their anchors. Check reading
-            order in the preview and read the import notes. Formatting,
-            comments, footnotes, endnotes and embedded objects are omitted. PDF
-            reading order and line breaks depend on the source. Scans require
-            external OCR. Keep original files separately.
+            selectable PDF, CSV and XLSX. PDF reading order and line breaks
+            depend on the source. Scans require external OCR. Keep original
+            files separately.
+          </p>
+          <p>
+            <strong>Check the wording before importing.</strong> Earlier imports
+            from Ote 0.4.0 may contain tracked deletions and comments from ODT
+            and hidden text from Word. Use a reviewed UTF-8 text file if you
+            removed names. A black rectangle over a name can leave the
+            underlying text intact. Check earlier imports, backups and shared
+            copies separately.
+          </p>
+          <p>
+            Ote reads revised ODT and DOCX text and reports omissions including
+            comments, notes, tracked deletions and recognised hidden text. Word
+            text boxes appear at their anchors. Check reading order and gaps
+            where headers, footers or font-specific symbols were omitted.
           </p>
           <p>
             For spreadsheets, use the first row for headings. Map columns to a
@@ -416,13 +493,13 @@
           <h2>Offline collaboration</h2>
           <p>
             Start alone and invite colleagues at any time. Everyone works in a
-            separate .ote file using Ote 0.4.0. No account or server is needed.
+            separate .ote file using Ote 0.4.1. No account or server is needed.
             Avoid editing a single file together.
           </p>
           <h3>Try it with Anna and Joel</h3>
           <p>
             <a
-              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-coding-example.zip"
+              href="https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-coding-example.zip"
               >Download the fictional coding example (ZIP)</a
             >. Extract the folder and open
             <strong>4 - Ready to compare.ote</strong>. In
@@ -471,7 +548,9 @@
             <strong>Start coding</strong>. The name labels your work. Ote
             assigns a separate ID even if two people use the same name. The name
             does not verify identity. Close Ote and return your saved .ote file,
-            which includes your notes and revision history.
+            which includes your notes and revision history. The owner’s import
+            leaves out your saved quotation collections. Use a memo if you want
+            to discuss a passage, and check that it can be shared.
           </p>
           <h3>Import and compare</h3>
           <p>
@@ -483,10 +562,10 @@
             importing.
           </p>
           <p>
-            Ote checks document IDs and text. If a transcript changed, use the
-            matching original. Imported transcripts become read-only to keep
-            selections aligned. Each return can be imported once. Use Undo to
-            reverse the latest import.
+            Ote checks document IDs and text. Review skipped interviews and
+            codebook differences before accepting a return. See
+            <a href="#return-review">how to replace or remove returned coding</a
+            >.
           </p>
           <p>
             In <strong>Compare → Coders</strong>, select two people. Only
@@ -502,6 +581,54 @@
             analysis counts, standard reports and QDPX exports cover your own
             work. The full archive includes coder contributions in unencrypted
             project.json.
+          </p>
+          <h3 id="return-review">Review returns</h3>
+          <p>
+            Before export, open <strong>Shared codebook</strong> and check for
+            participant words in code names and rules. Linked memo quotations
+            from changed or removed passages are replaced with placeholders.
+            Check text you typed or pasted yourself. Verify the list of shared
+            interviews on the final screen before sending the file.
+          </p>
+          <p>
+            The import preview lists skipped interviews, saved quotations left
+            in the file and differences from your current definitions and rules.
+            Review these even when two coders agree on a label. Compare uses
+            exact names, so renaming a code or changing capitalisation can
+            change the result.
+          </p>
+          <p>
+            For a correction, ask the coder to update their existing file.
+            Select <strong>Import coding</strong>, review the changes and choose
+            <strong>Replace coding</strong> to replace that entire return. The ×
+            beside a name in <strong>Compare → Coders</strong> removes that
+            return after confirmation. Other coders keep their work.
+          </p>
+          <p>
+            Owners can edit or remove interviews. Confirming detaches the
+            interview and its linked excerpts from all returns. Empty returns
+            disappear. Ordinary removal keeps Undo and may leave copied words in
+            notes. For a withdrawal, use the
+            <a href="#saving-and-recovery">withdrawal copy</a> and check every
+            device.
+          </p>
+          <p>
+            If any interview changed or went missing, Ote imports only coding
+            ranges on unchanged interviews. A withdrawal copy applies this limit
+            to all existing returns and older copies, even those covering just
+            one remaining interview. Returned memos, annotations and definitions
+            are excluded. Codes outside the owner’s codebook get neutral names
+            and cannot count as agreements. Send fresh copies before continuing.
+          </p>
+          <h3>Clean up on each coder’s computer</h3>
+          <p>
+            Once the owner has checked the return, follow the study’s retention
+            plan. When removal is due, close the project so the last backup
+            finishes. In <strong>Recent &amp; backups</strong>, check the file
+            path and delete the relevant automatic backups. Close Ote and remove
+            the working file and any transfer copies. Check synced folders,
+            exports and external backups. Confirm cleanup with the owner.
+            Removing a return on one computer leaves other copies intact.
           </p>
         </section>
         <section id="compare">
@@ -746,6 +873,12 @@
         <section id="privacy-and-troubleshooting">
           <h2>Privacy and troubleshooting</h2>
           <p>
+            Ote disables the system context menu in both windows. To copy and
+            paste, use Cmd+C and Cmd+V on Mac or Ctrl+C and Ctrl+V on Windows.
+            Check whether your device shares clipboard contents with other
+            devices.
+          </p>
+          <p>
             Use fictional data during the preview. Plain projects and their
             backups are unencrypted. Recent paths and backup references are
             stored in recovery.sqlite in Ote’s local application data folder.
@@ -759,9 +892,10 @@
           </p>
           <ul>
             <li>
-              <strong>Project changed elsewhere.</strong> Use Save as with a new
-              filename to keep your version. Reopen the other file separately to
-              compare. Ote does not merge concurrent changes.
+              <strong>Project changed elsewhere.</strong> Preserve both
+              versions. Use the recovery prompt to save the attempted change
+              under a fresh name. Check both files before continuing. Ote does
+              not merge concurrent changes.
             </li>
             <li>
               <strong>Backup failed.</strong> Check free space and write
@@ -795,7 +929,7 @@
           <h2>Development</h2>
           <p>
             Check the version in <code>package.json</code> before building. The
-            0.4.0 tests require the matching source snapshot. With Node 22, Rust
+            0.4.1 tests require the matching source snapshot. With Node 22, Rust
             and Tauri 2 platform prerequisites installed, run
             <code>npm ci</code> then <code>npm run tauri dev</code>. For a macOS
             application run <code>npm run tauri build -- --bundles app</code>.
@@ -821,7 +955,7 @@
       </article>
     </main>
     <footer>
-      <span>Ote 0.4.0 · Pre-release · GPL-3.0</span
+      <span>Ote 0.4.1 · Release candidate · GPL-3.0</span
       ><a href="guide.html#privacy-and-troubleshooting"
         >Privacy &amp; troubleshooting</a
       >

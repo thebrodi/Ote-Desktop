@@ -1,10 +1,18 @@
 # Ote security and privacy
 
-Ote 0.4.0 is a public pre-release. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+Ote 0.4.1 is a release candidate. Use fictional material only. Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
 
-## Offline coding in Ote 0.4.0
+## Offline coding in Ote 0.4.1
 
 Treat each exported .ote file as a separate disclosure. Project encryption stays local to each file. A copy uses a new passphrase by default, and disabling protection makes it readable to anyone with the file. The receiving project’s encryption setting governs imported data. Coder names and IDs label contributions without verifying identity. Share only with trusted recipients. Read-only controls preserve alignment during normal use and do not enforce permissions outside Ote.
+
+## Document imports and selected text
+
+Earlier imports from Ote 0.4.0 can include tracked deletions, comments and notes from ODT and hidden text from DOCX. Review previous imports, revisions, backups, exports and coding copies separately. Updating Ote leaves their contents unchanged.
+
+Ote skips recognised hidden text and revision history on import and reports omissions. It cannot verify anonymisation. A shape, colour or unsupported style can conceal words in the original while leaving them readable in the file. Check a UTF-8 plain-text copy before importing and check the preview before saving.
+
+Ote suppresses the system context menu in the main and detached windows and removes the Mac app’s Services submenu. Clipboard shortcuts still work. Operating system features such as clipboard sync and system-wide shortcuts remain outside Ote’s control.
 
 ## Local data
 
@@ -23,6 +31,8 @@ New passphrases need 15 or more Unicode code points after NFC normalisation, no 
 
 A wrong passphrase or failed authentication prevents opening. Protect independent copies against loss or rollback. The format does not prove which valid copy is newest. Ote creates a fresh file ID for each protected project, Save as file, backup and restore. Ordinary filesystem copies retain the same identity. The local recovery catalog remembers path associations and the highest revision observed for each identity. Ote warns on a mismatch. This history is local, unencrypted and replaceable. It cannot reliably establish freshness across devices, resets or simultaneous branches.
 
+Opening a different authenticated file at a known path updates the association and displays a warning. Each identity retains its own highest revision. A separate local check warns if another Ote instance in the same profile already has the file open. It locks an empty marker under `Open` in the local app data folder. The marker name includes a hash of the filesystem identity. A crash may leave an empty marker behind. Only a live lock counts. This check is advisory and cannot detect activity on another device. Revision checks still run on save.
+
 Legacy format 2 remains readable. On the first saved change Ote makes a protected backup, then writes both the previous and current revisions under the new identity in one SQLite transaction. Older builds cannot read the upgraded file. Save a separate copy before editing if older software must retain access. Keep originals and backups in separate access-controlled locations. Editing, copying or changing a passphrase does not erase older files. Exported ZIP files contain readable project JSON.
 
 The idle timer runs in the main WebView and rechecks elapsed time on focus, visibility changes and input. Background suspension can delay locking. Use the operating system screen lock as well. On lock the native session drops its active key and retains a sealed empty snapshot at reserved revision zero to verify the passphrase on return. No draft is written for this purpose. The UI obscures the workspace and hides comparison windows. Unlocked content and drafts remain in WebView memory. This protects the interface from casual access and cannot protect against someone with control of the running process.
@@ -30,6 +40,12 @@ The idle timer runs in the main WebView and rechecks elapsed time on focus, visi
 Native key buffers are zeroized on drop. Closing the project also reloads the document interface. This cannot guarantee erasure of all in-memory copies, WebView data, swap or system snapshots. Protect the running session and device. An independent review of the format, key lifecycle and real-world recovery is still pending. Test with fictional material only.
 
 ## Backup cleanup
+
+SQLite secure deletion is enabled for project writes. It overwrites newly freed content in ordinary tables. Earlier free pages, the intentional previous revision, application history, backups and external copies require separate handling. A withdrawal copy starts with a new encrypted file and clears the history and linked excerpts described in the [withdrawal guide](README.md#recovery-and-withdrawal). Free text and indirect identifiers need human review.
+
+Withdrawal also changes the local sharing identifier. Ote restricts earlier or partially matching returns to code ranges on unchanged documents, coder identity and reviewed or neutral code names. The identifier helps recognise stale copies. It cannot authenticate a person or detect deliberate changes to a file. Use trusted sources, verify coder names and distribute fresh copies after withdrawal. Older versions do not enforce these limits. Removing a return or editing a transcript in place leaves prior revisions and backups.
+
+Ote keeps temporary ownership until a backup is registered. An interrupted write can still leave files. Recent & backups checks the default, current and remembered backup folders and folders referenced by the catalogue. It reports unregistered Ote-style backup names and their SQLite side files separately, without granting restore or deletion rights. The scan is local to those directories. Old locations lost before this update, renamed files and external copies may be missed. The local catalogue records folder paths in plaintext.
 
 The backup list uses local catalog entries and file headers. A label does not validate backup contents. Restore to a new file to verify them. Cleanup requires confirmation and only applies to the selected catalogued backup files. Unavailable or unlisted files, originals, exports, operating system snapshots and synced copies need separate handling. Deletion does not guarantee erasure. Keep at least one independently verified backup in an approved location.
 

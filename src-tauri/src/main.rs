@@ -1,11 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod coding;
+mod copies;
+mod presence;
 mod safety;
+#[cfg(any(target_os = "macos", windows))]
+mod termination;
 mod vault;
 use rfd::AsyncFileDialog;
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -19,6 +23,7 @@ struct Active {
     rev: i64,
     key: Option<Arc<vault::Key>>,
     resume: Option<Arc<vault::Resume>>,
+    presence: Option<NamedTempFile>,
     first_change: bool,
     needs_final: bool,
 }
@@ -29,9 +34,34 @@ impl Active {
             rev,
             key,
             resume: None,
+            presence: None,
             first_change: true,
             needs_final: false,
         }
+    }
+    // Called only after reading a valid project or verifying a new copy.
+    fn open_notices(&mut self, root: &Path, previous: Option<&Self>) -> Option<String> {
+        let mut notices = Vec::new();
+        let own = previous.and_then(|a| a.presence.as_ref());
+        match presence::register(root, &self.path, own) {
+            Ok((marker, busy)) => {
+                self.presence = Some(marker);
+                if busy {
+                    notices.push("This project is already open in another Ote window. Edit in one window or use Save as for a separate copy.".to_owned());
+                }
+            }
+            Err(_) => notices.push(
+                "Ote couldn't check for other open windows. Edit this file in one window only."
+                    .to_owned(),
+            ),
+        }
+        if let Some(id) = self.key.as_ref().and_then(|k| k.identity()) {
+            notices.extend(
+                safety::observe(root, &self.path, &id, self.rev)
+                    .unwrap_or_else(|e| Some(format!("Revision history unavailable. {e}"))),
+            );
+        }
+        (!notices.is_empty()).then(|| notices.join(" "))
     }
     fn unlocked(&self) -> Result<(), String> {
         if self.resume.is_some() {
@@ -83,9 +113,10 @@ impl Active {
         self.rev += 1;
         self.needs_final = true;
         let backup = safety::snapshot(root, &self.path, data, false, self.key.as_deref()).err();
-        let history = self.key.as_ref().and_then(|k| k.identity()).and_then(|id| {
-            safety::observe(root, &self.path, &id, self.rev).unwrap_or_else(|e| Some(e))
-        });
+        let history =
+            self.key.as_ref().and_then(|k| k.identity()).and_then(|id| {
+                safety::observe(root, &self.path, &id, self.rev).unwrap_or_else(Some)
+            });
         Ok(backup.map(|e| format!("Backup failed. {e}")).or(history))
     }
     fn finish(&mut self, root: &Path) -> Result<(), String> {
@@ -106,13 +137,25 @@ impl Session {
     }
     fn finish(&self, app: &tauri::AppHandle) -> Result<(), String> {
         if let Some(active) = self.0.lock().map_err(err)?.as_mut() {
-            active.finish(&safety::root(app)?).map_err(|e| {
-                format!(
-                    "Project saved, but the closing backup failed. Check your backup folder. {e}"
-                )
-            })?;
+            active.finish(&safety::root(app)?)?;
         }
         Ok(())
+    }
+    async fn confirm_switch(&self, app: &tauri::AppHandle) -> Result<bool, String> {
+        check_columns(app)?;
+        let Err(reason) = self.finish(app) else {
+            return Ok(true);
+        };
+        self.unlocked()?;
+        let answer = rfd::AsyncMessageDialog::new()
+            .set_title("Continue without a final backup?")
+            .set_description(format!(
+                "Ote could not back up the current project. {reason}\n\nChoose No to stay here and use Save as with a new filename. Choosing Yes leaves the current project without a final backup."
+            ))
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .show().await;
+        self.unlocked()?;
+        Ok(answer == rfd::MessageDialogResult::Yes)
     }
 }
 fn require_main(window: &tauri::WebviewWindow) -> Result<(), String> {
@@ -191,8 +234,12 @@ fn connect(path: &str) -> Result<Connection, String> {
         .map_err(err)?;
     db.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, false)
         .map_err(err)?;
-    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA cell_size_check=ON;")
-        .map_err(err)?;
+    // Clear freed SQLite content on future writes. Undo and backups are
+    // deliberate separate copies. Existing free pages need a fresh file.
+    db.execute_batch(
+        "PRAGMA trusted_schema=OFF; PRAGMA cell_size_check=ON; PRAGMA secure_delete=ON;",
+    )
+    .map_err(err)?;
     if db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type IN ('view','trigger') OR (name='ote' AND sql LIKE 'CREATE VIRTUAL%'))",[],|row|row.get::<_,bool>(0)).map_err(err)?{
        return Err("Unsupported project schema.".into())
     }
@@ -507,24 +554,23 @@ fn activate(
     key: Option<Arc<vault::Key>>,
 ) -> Result<Value, String> {
     let encrypted = key.is_some();
-    let identity = key.as_ref().and_then(|k| k.identity());
     let legacy = key.as_ref().is_some_and(|k| k.legacy());
-    {
+    let root = safety::root(app);
+    let notice = {
         let mut current = state.0.lock().map_err(err)?;
         if let Some(active) = current.as_ref() {
             active.unlocked()?;
         }
-        *current = Some(Active::new(path, rev, key));
-    }
+        let mut next = Active::new(path, rev, key);
+        let notice = match &root {
+            Ok(dir) => next.open_notices(dir, current.as_ref()),
+            Err(_) => Some("Ote couldn't check other open windows or local file history.".into()),
+        };
+        *current = Some(next);
+        notice
+    };
     *state.1.lock().map_err(err)? = None;
-    let notice = identity.and_then(|id| {
-        safety::root(app)
-            .and_then(|root| safety::observe(&root, path, &id, rev))
-            .unwrap_or_else(|e| Some(format!("Revision history unavailable. {e}")))
-    });
-    let warning = safety::root(app)
-        .and_then(|root| safety::remember(&root, path))
-        .err();
+    let warning = root.and_then(|dir| safety::remember(&dir, path)).err();
     Ok(
         json!({"path":path,"data":data,"previous":previous,"encrypted":encrypted,"legacy":legacy,"notice":notice,"warning":warning}),
     )
@@ -587,9 +633,8 @@ async fn unlock(
             return Ok(Value::Null);
         };
         let target = target.to_str().ok_or("Unsupported file name")?;
-        let key = key.fresh_file()?;
-        vault::create(target, &key, &data.to_string())?;
-        return activate(&app, &state, target, 1, data, None, Some(Arc::new(key)));
+        state.unlocked()?;
+        return copies::open_new(&app, &state, target, data, Some(key.fresh_file()?), None);
     }
     activate(
         &app,
@@ -609,6 +654,7 @@ async fn project(
     data: Option<String>,
     password: Option<String>,
     encrypted_copy: Option<bool>,
+    copy_from: Option<String>,
 ) -> Result<Value, String> {
     require_main(&window)?;
     let key = if let Some(password) = password.map(zeroize::Zeroizing::new) {
@@ -624,7 +670,17 @@ async fn project(
         return Ok(Value::Null);
     };
     let path = path.to_str().ok_or("Unsupported file name")?;
-    state.finish(&app)?;
+    // Only an explicit copy may proceed directly after a failed backup.
+    // New projects and imports also supply data, so data alone is ambiguous.
+    let missed = if copy_from.is_some() && data.is_some() {
+        check_columns(&app)?;
+        state.finish(&app).err()
+    } else {
+        if !state.confirm_switch(&app).await? {
+            return Ok(Value::Null);
+        }
+        None
+    };
     let Some(body) = data else {
         return load_project(&app, &state, path, false);
     };
@@ -632,21 +688,31 @@ async fn project(
     if !valid(&value) {
         return Err("Invalid project".into());
     }
-    if let Some(key) = key {
-        vault::create(path, &key, &body)?;
-        return activate(&app, &state, path, 1, value, None, Some(Arc::new(key)));
+    let key = if let Some(source) = copy_from {
+        let current = state.0.lock().map_err(err)?;
+        let active = current.as_ref().ok_or("Open a project first.")?;
+        active.unlocked()?;
+        if active.path != source {
+            return Err("The active project changed.".into());
+        }
+        if missed.is_some() && source == path {
+            return Err("Choose a different filename for the recovery copy.".into());
+        }
+        match key {
+            Some(key) => Some(key),
+            None => active.copy_key()?,
+        }
+    } else {
+        if encrypted_copy == Some(true) {
+            return Err("Missing encrypted source.".into());
+        }
+        key
+    };
+    if encrypted_copy == Some(true) && key.is_none() {
+        return Err("Open an encrypted project first.".into());
     }
-    if encrypted_copy == Some(true) {
-        let key = state
-            .0
-            .lock()
-            .map_err(err)?
-            .as_ref()
-            .and_then(|s| s.key.clone())
-            .ok_or("Open an encrypted project first.")?;
-        let key = Arc::new(key.fresh_file()?);
-        vault::create(path, &key, &body)?;
-        return activate(&app, &state, path, 1, value, None, Some(key));
+    if key.is_some() || missed.is_some() || !Path::new(path).try_exists().map_err(err)? {
+        return copies::open_new(&app, &state, path, value, key, missed);
     }
     let mut expected = 0;
     if std::fs::metadata(path).is_ok_and(|m| m.len() > 0) {
@@ -671,25 +737,37 @@ async fn project(
     activate(&app, &state, path, revision, value, None, None)
 }
 #[tauri::command]
-fn save(
+async fn save(
     window: tauri::WebviewWindow,
     app: tauri::AppHandle,
-    state: tauri::State<Session>,
+    state: tauri::State<'_, Session>,
     path: String,
     data: String,
-) -> Result<Option<String>, String> {
+) -> Result<Value, String> {
     require_main(&window)?;
-    let mut current = state.0.lock().map_err(err)?;
-    let active = current.as_mut().ok_or("Open a project first")?;
-    if active.path != path {
-        return Err("Reopen the original file.".into());
-    }
-    active.save(&safety::root(&app)?, &data)
+    let (reason, rev, protected) = {
+        let mut current = state.0.lock().map_err(err)?;
+        let active = current.as_mut().ok_or("Open a project first")?;
+        active.unlocked()?;
+        if active.path != path {
+            return Err("Reopen the original file.".into());
+        }
+        match safety::root(&app).and_then(|root| active.save(&root, &data)) {
+            Ok(warning) => return Ok(json!(warning)),
+            Err(reason) => (reason, active.rev, active.key.is_some()),
+        }
+    };
+    copies::rescue(&app, &state, &path, rev, protected, &data, reason).await
 }
 #[tauri::command]
-fn close_project(window: tauri::WebviewWindow, state: tauri::State<Session>) -> Result<(), String> {
+async fn close_project(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, Session>,
+) -> Result<bool, String> {
     require_main(&window)?;
-    state.finish(window.app_handle())?;
+    if !state.confirm_switch(window.app_handle()).await? {
+        return Ok(false);
+    }
     for (label, child) in window.webview_windows() {
         if label.starts_with("compare-") {
             child.destroy().map_err(err)?;
@@ -697,7 +775,7 @@ fn close_project(window: tauri::WebviewWindow, state: tauri::State<Session>) -> 
     }
     *state.0.lock().map_err(err)? = None;
     *state.1.lock().map_err(err)? = None;
-    Ok(())
+    Ok(true)
 }
 async fn confirm_export(state: &Session) -> Result<bool, String> {
     state.unlocked()?;
@@ -886,7 +964,8 @@ async fn comparison_window(window: tauri::WebviewWindow, action: String) -> Resu
         return Err("Invalid window".into());
     }
     match action.as_str() {
-        "close" => window.close().map_err(err),
+        // The column editor already checked pending requests and drafts.
+        "close" => window.destroy().map_err(err),
         "source" => window
             .get_webview_window("main")
             .ok_or("Project closed")?
@@ -896,14 +975,67 @@ async fn comparison_window(window: tauri::WebviewWindow, action: String) -> Resu
     }
 }
 #[derive(Default)]
-struct CloseGuard(Mutex<Option<Channel<()>>>);
+struct CloseGuard(Mutex<Option<Channel<()>>>, Mutex<HashSet<String>>);
 impl CloseGuard {
     fn request(&self) -> bool {
         let Ok(guard) = self.0.lock() else {
             return true;
         };
-        guard.as_ref().is_some_and(|sink| sink.send(()).is_ok())
+        if let Some(sink) = guard.as_ref() {
+            // A temporarily unresponsive renderer must not authorise a close.
+            let _ = sink.send(());
+            return true;
+        }
+        false
     }
+}
+#[tauri::command]
+fn draft_state(
+    window: tauri::WebviewWindow,
+    guard: tauri::State<CloseGuard>,
+    dirty: bool,
+) -> Result<(), String> {
+    let mut drafts = guard.1.lock().map_err(err)?;
+    if dirty {
+        drafts.insert(window.label().to_owned());
+    } else {
+        drafts.remove(window.label());
+    }
+    Ok(())
+}
+fn check_columns(app: &tauri::AppHandle) -> Result<(), String> {
+    let guard = app.state::<CloseGuard>();
+    let labels = guard.1.lock().map_err(err)?.clone();
+    for label in labels {
+        if !label.starts_with("compare-") {
+            continue;
+        }
+        if let Some(window) = app.get_webview_window(&label) {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+            return Err(
+                "Finish or cancel the changes in the detached Compare window first.".into(),
+            );
+        }
+    }
+    Ok(())
+}
+fn request_column_close(window: &tauri::Window) -> bool {
+    let drafts = window.state::<CloseGuard>();
+    if drafts
+        .1
+        .lock()
+        .is_ok_and(|set| !set.contains(window.label()))
+    {
+        return false;
+    }
+    let bridges = window.state::<Bridges>();
+    if let Ok(map) = bridges.0.lock() {
+        if let Some(child) = map.get(window.label()).and_then(|b| b.child.as_ref()) {
+            let _ = child.send(json!({"type":"requestClose"}));
+        }
+    }
+    true
 }
 #[tauri::command]
 fn watch_close(
@@ -933,6 +1065,7 @@ async fn quit_app(
         }
         return Ok(());
     }
+    check_columns(window.app_handle())?;
     if let Err(message) = state.finish(window.app_handle()) {
         let result = rfd::AsyncMessageDialog::new()
             .set_title("Quit without a final backup?")
@@ -944,21 +1077,34 @@ async fn quit_app(
             return Ok(());
         }
     }
+    check_columns(window.app_handle())?;
     window.app_handle().exit(0);
     Ok(())
 }
 fn main() {
     let builder = tauri::Builder::default();
+    #[cfg(any(target_os = "macos", windows))]
+    let builder = builder.setup(|app| termination::install(app.handle()));
     // The predefined macOS Quit item terminates AppKit directly. Route Cmd-Q
     // through the same close request as the red window button instead.
     #[cfg(target_os = "macos")]
     let builder = builder
         .menu(|app| {
-            use tauri::menu::{Menu, MenuItem};
+            use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
             let menu = Menu::default(app)?;
             let items = menu.items()?;
             let application = items[0].as_submenu_unchecked();
-            application.remove_at(application.items()?.len() - 1)?;
+            // Keep About and the standard Edit menu. The default application
+            // submenu also offers Services, which can pass selections to other apps.
+            for item in application.items()?.into_iter().skip(1) {
+                application.remove(&item)?;
+            }
+            application.append_items(&[
+                &PredefinedMenuItem::separator(app)?,
+                &PredefinedMenuItem::hide(app, None)?,
+                &PredefinedMenuItem::hide_others(app, None)?,
+                &PredefinedMenuItem::separator(app)?,
+            ])?;
             application.append(&MenuItem::with_id(
                 app,
                 "ote-quit",
@@ -981,11 +1127,16 @@ fn main() {
         .manage(coding::Pending::default())
         .manage(Bridges::default())
         .on_window_event(|win, event| {
-            if win.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    if win.state::<CloseGuard>().request() {
-                        api.prevent_close();
-                    }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if (win.label() == "main" && win.state::<CloseGuard>().request())
+                    || (win.label().starts_with("compare-") && request_column_close(win))
+                {
+                    api.prevent_close();
+                }
+            }
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                if let Ok(mut drafts) = win.state::<CloseGuard>().1.lock() {
+                    drafts.remove(win.label());
                 }
             }
             if matches!(event, tauri::WindowEvent::Destroyed) && win.label().starts_with("compare-")
@@ -1013,6 +1164,7 @@ fn main() {
             lock_project,
             resume_project,
             watch_close,
+            draft_state,
             quit_app,
             safety::recovery,
             export_report,
@@ -1030,6 +1182,12 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Ote startup failed")
         .run(|app, event| {
+            // Explicit Quit can exit without a window destruction callback.
+            if matches!(event, tauri::RunEvent::Exit) {
+                if let Ok(mut active) = app.state::<Session>().0.lock() {
+                    active.take();
+                }
+            }
             if let tauri::RunEvent::ExitRequested {
                 code: None, api, ..
             } = event

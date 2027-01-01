@@ -418,6 +418,13 @@ function Editor({
       )}
       {action === "Edit" && (
         <>
+          {p.team && name.trim() !== original && (
+            <small role="status">
+              Compare uses exact code names, including capital letters. Renaming
+              this code can change agreements with imported returns. Each coder
+              keeps their original labels.
+            </small>
+          )}
           <label>
             Parent
             <select

@@ -4,9 +4,9 @@ Free, lightweight qualitative data analysis for academic researchers on Windows 
 
 Ote is being designed for researchers who work with interviews, field notes and open-ended survey responses. Its central idea is simple. Put the evidence for several codes side by side, then let the researcher move from any quotation or count straight back to the original passage.
 
-**Ote 0.4.0 is a pre-release. Use fictional data only.** The Windows installer is unsigned and the Mac app has not been notarised. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.0) and follow the [pilot checklist](PILOT.md).
+**Ote 0.4.1 is a release candidate. Use fictional data only.** The Windows installer is unsigned. The Mac app is signed locally and has no Apple notarisation. Your system may block installation. Keep security settings enabled. Check the [release notes and SHA-256 checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1) and follow the [pilot checklist](PILOT.md).
 
-[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-Windows-x64.msi) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-macOS-arm64.dmg)
+[Download for Windows x64](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-Windows-x64.msi) · [Download for Mac with Apple Silicon](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-macOS-arm64.dmg)
 
 [Website](https://thebrodi.github.io/Ote-Desktop/) · [User guide](https://thebrodi.github.io/Ote-Desktop/guide.html) · [Security and privacy](SECURITY.md)
 
@@ -14,26 +14,39 @@ Ote works offline and never checks for updates. Download new versions manually f
 
 ## Offline coding with colleagues
 
-Use Ote 0.4.0 on each computer. [Try the fictional coding example](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.0/Ote-0.4.0-coding-example.zip) or follow the [offline collaboration guide](https://thebrodi.github.io/Ote-Desktop/guide.html#offline-coding). You can start alone and invite colleagues at any time.
+Use Ote 0.4.1 on each computer. [Try the fictional coding example](https://github.com/thebrodi/Ote-Desktop/releases/download/v0.4.1/Ote-0.4.1-coding-example.zip) or follow the [offline collaboration guide](https://thebrodi.github.io/Ote-Desktop/guide.html#offline-coding). You can start alone and invite colleagues at any time.
 
 1. In your existing project, choose **Project → Share for coding**. Choose all documents or just the interviews you want reviewed. Check the names, text, code names, definitions and rules for sensitive information.
 2. Leave **Include existing coding** and **Include memos and annotations** unchecked for a clean copy. Select either or both to share read-only references. Memos can quote other interviews, so they require all documents. Other coders’ returns, attributes, code examples and project history stay out of the copy.
 3. Choose whether to allow new codes. Protect the copy with a separate passphrase. Send each person a fresh copy of the exported .ote file through an approved channel and send the passphrase separately. Never edit one shared file simultaneously.
 4. Each coder opens their own copy, enters a name or initials, codes as usual and returns the saved file. The file includes their coding, notes and revision history. Names are self-reported. A unique ID is assigned at first use, so two people can have the same name. Sending a copy that already has a name reuses that identity.
-5. In the original project, choose **Project → Import coding**. Check the preview and enter your name on the first import to label existing work. Ote checks document IDs and exact transcript text. Keep the text unchanged while copies are out. After import the corresponding transcripts are read-only. Use Undo to reverse the latest import. Import each returned copy once.
+5. In the original project, choose **Project → Import coding**. Check the preview and enter your name on the first import to label existing work. Ote checks document IDs and exact transcript text. Review skipped interviews and codebook differences before accepting the return.
 6. In **Compare → Coders**, choose two people. Only documents both received enter the comparison. Overlapping ranges form a row. **Same coding** requires matching code names and exact boundaries. **Different coding** includes differences in selection length. **Only one coder** shows one-sided assignments. Choose **Memos** for each person's notes, or click a document heading to read the source.
 
 Contributions stay separate. Only new work is attributed to the recipient. Your codebook, analysis counts, standard reports and QDPX exports cover your own work. The full project archive includes other coders’ contributions in unencrypted project.json. Protect the original project and backups before importing.
 
-## Try the prototype
+### Reviewing returned coding
 
-Choose **Try a fictional interview** to save a new sample project, or **New project** to start empty. Choose a name. Confirming **Replace** overwrites an existing Ote project, including its undo history. Import a UTF-8 TXT file, select a passage and click a code or create one. Select another passage to attach a memo. With no selection, click a code to retrieve its passages across documents. Click an excerpt to jump back.
+- Check **Shared codebook** before export, especially codes taken directly from interviews. Check the final document list before sending. Shared memos replace missing or changed linked excerpts with placeholders. Review typed notes yourself.
+- **Import coding** lists skipped interviews and differences in definitions and rules against your current codebook. Saved quotations stay in the coder’s file. Compare uses exact code names and ranges. Even a change of capitalisation can change a comparison. Check definitions separately.
+- For a correction, have the coder update their existing file. **Replace coding** replaces their entire earlier return after review. An unchanged return is refused. The × beside a coder in **Compare → Coders** removes their return after confirmation. A fresh copy has a separate identity even if the name matches.
+- Owners can edit or remove interviews after import. Confirming detaches the interview and its linked excerpts from all returns. Returns with no interviews left disappear. Ordinary edits and removal preserve Undo and may leave copied words in notes and codebooks.
+- If any interview is missing or changed, only coding ranges on matching interviews come back. A withdrawal copy applies this limit to every existing return and every older coding copy, including subsets. Returned notes, annotations and code definitions are excluded. Unmatched codes receive neutral labels and cannot count as agreements. Share a fresh copy for further work.
+- Once the owner has verified the return, each coder should follow the study’s retention plan. When removal is due, close the project so the last backup finishes. In **Recent & backups**, check the path and delete the relevant automatic backups. Close Ote and remove the working file and transfer copies. Check synced folders and external backups separately.
+
+## Try Ote
+
+Choose **Try a fictional interview** to save a new sample project, or **New project** to start empty. Choose a name. Use a fresh filename. Replacing an unencrypted project resets its undo history. Import a UTF-8 TXT file, select a passage and click a code or create one. Select another passage to attach a memo. With no selection, click a code to retrieve its passages across documents. Click an excerpt to jump back.
 
 Turn **Edit text** on to correct a transcript in place. Switch it off to save and return to coding, or choose **Cancel** to discard the draft. Completed actions save automatically. **Undo** also restores the previous saved state immediately after reopening. **Project → Save as** creates and switches to an independent copy. Keep separate backups. The project retains the preceding revision, which may contain text removed during editing.
 
-The prototype stores JSON snapshots in SQLite with UTF-16 offsets and LF line endings. Browser tests cover 6,000 short survey answers, 200 interviews with 100 assignments each, and a single interview with 1,500 assignments. These are separate synthetic tests. Saving still sends a full project snapshot. Test a fictional project of comparable size on your computer first. Blank attributes are missing values, including in negated comparisons. Exact duplicate assignments count once per code and passage. QDPX import reports how many it combined. Ote tracks separate edits within a transcript. Check the before and after wording for each affected link, especially when wording repeats. If Ote cannot safely match a large edit, save smaller changes. Closing the window with an unsaved transcript or memo lets you save, discard or keep editing.
+Select a name and type its replacement directly. Ote can use the selection to distinguish identical names. Pasting a whole revision leaves Ote to estimate the boundaries. Check the proposed wording and position for each link, especially with adjacent names. To correct a link, click **Adjust**, select the intended words in the revised transcript and click **Use selection**. Check any removals before saving. Quotations keep their original wording. Anonymise before import where possible.
 
-## Passphrases in 0.3
+Ote checks for unfinished work when you request Quit. Save annotations and code names from the prompt or choose **Keep editing**. Finish changes in Compare, detached windows and Queries in their own editors. A failed save keeps the draft open. Drafts stay in memory and can be lost on forced exit, restart or power failure.
+
+Ote stores JSON snapshots in SQLite with UTF-16 offsets and LF line endings. Browser tests cover 6,000 short survey answers, 200 interviews with 100 assignments each, and a single interview with 1,500 assignments. These are separate synthetic tests. Saving still sends a full project snapshot. Test a fictional project of comparable size on your computer first. Blank attributes are missing values, including in negated comparisons. Exact duplicate assignments count once per code and passage. QDPX import reports how many it combined. Ote tracks separate edits within a transcript. Check the before and after wording for each affected link, especially when wording repeats. If Ote cannot safely match a large edit, save smaller changes. Closing the window with an unsaved transcript or memo lets you save, discard or keep editing.
+
+## Passphrases
 
 **New project** and QDPX import offer encryption first. Enter and confirm a long, unique passphrase of at least 15 characters. Try five random words. Ote checks new passphrases locally and rejects predictable choices and spaces at either end. Older files still use their original passphrase, including spaces. Keep it in an approved password manager. Ote cannot reset it. Choosing **Use unencrypted file** or starting a fictional sample creates a plain project. A closed lock beside the file name identifies an encrypted project.
 
@@ -49,11 +62,18 @@ The project contents, preceding revision and new backups of encrypted projects a
 
 Open **Project → Recent & backups** or choose **Recent & backups** on the start screen. Choose a recent path to reopen it. Use **Choose folder** to store future backups somewhere else. Make sure that location is writable and private. Older copies stay in their original folders.
 
-Completed actions save to the working file. Ote backs up the original project before the first change of each session. If that backup fails, the change cannot be saved. Further changes trigger backups at five-minute intervals. Ote also backs up changed projects when you close them or switch projects. **Back up now** saves the current committed state immediately. Finish text edits and memo drafts first. Ote also backs up an existing project before replacing it. There is no automatic expiration.
+Completed actions save to the working file. Ote backs up the original project before the first change of each session. If that backup fails, the original stays unchanged. After five minutes, the next saved action triggers another backup. There is no background timer while idle. Ote also backs up changed projects when you close them or switch projects. **Back up now** saves the current committed state immediately. Finish text edits and memo drafts first. Ote also backs up an existing project before replacing it. There is no automatic expiration.
 
 After Save encrypted copy, review the original path and the recorded backups. Verify the encrypted project and a restored backup before deleting anything. In Recent & backups, choose a project and use Keep latest to preview a one-time cleanup of available backups. Check the listed paths before confirming. You can also delete a single backup. Removing files does not guarantee secure erasure. Manage the original, exports and any synced or unlisted copies separately.
 
 Choose **Restore copy** by date and original path. Give the recovered project a fresh name in the save dialog. Check a document, its highlighted passages and its memos before continuing. If the list is unavailable, choose **Open project** and open the backup .ote directly, then use **Save as**. Opening a backup directly allows changes to that copy.
+
+### Recovery and withdrawal
+
+- If saving fails, choose **Yes** to save the attempted change in a new file. Pick an unused name and keep the original for comparison. The new file keeps the current protection. Ote reads the new file back before switching. If you cancel, keep the draft open and try again. **Save as** can also copy the last committed state when the closing backup fails. Check the warning, fix the backup folder and use **Back up now**. For Open, Restore or Close, choose **No** to stay in the current project if the final backup fails.
+- **Recent & backups** flags files outside its catalogue in known backup folders. They may belong to another project or be incomplete. Review them separately. Keep database and journal files together. Never assume that cleanup found every copy.
+- Ordinary **Remove** preserves Undo. In the owner’s project, choose **… → Remove document → Withdrawal copy…**. This creates a separate encrypted project. Review any suggested code names. The copy omits the document, its coding, annotations, saved quotations, linked memo excerpts, activity and undo history, and empty folders. Document references become placeholders. The [limits on returned coding](#reviewing-returned-coding) apply. Check other documents, attributes, code definitions, memos, queries and coder names for copied words. Repeat for each affected document.
+- Reopen and verify the new project and a fresh backup. The old project still contains the interview and switching can create a final backup of it. Account for all earlier files, imports, exports, synced storage and each coder’s copies and backups under the study's retention rules. This workflow cannot guarantee erasure.
 
 ## REFI-QDA Project exchange
 
@@ -75,7 +95,11 @@ The archive limit is 64 MiB compressed and 64 MiB expanded with up to 10,000 fil
 
 In **Code**, click **Import** or drop files or a folder into an open project. Review the extracted text and any import notes, check the selected documents, then click **Import selected**. The batch is a single undo step. Folder structure is retained. Identical trimmed text for the same participant is unchecked by default. Review short or repeated answers before accepting the selection.
 
-For TXT and Markdown, Ote detects UTF-16 with a byte order mark. If decoding fails, retry with Windows-1252 or the matching UTF-16 encoding and check the preview. Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. For Word files, Ote imports the revised text and places text boxes at their anchors. Check reading order in the preview and read the import notes. Formatting, comments, footnotes, endnotes and embedded objects are omitted. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
+For TXT and Markdown, Ote detects UTF-16 with a byte order mark. If decoding fails, retry with Windows-1252 or the matching UTF-16 encoding and check the preview. Ote reads UTF-8 TXT, Markdown as plain text, OpenDocument text (ODT), the main text of DOCX, selectable PDF, CSV and XLSX. PDF reading order and line breaks depend on the source. Scans require external OCR. Keep original files separately.
+
+**Check the wording before importing.** Earlier imports from Ote 0.4.0 may contain tracked deletions and comments from ODT and hidden text from Word. Use a reviewed UTF-8 text file if you removed names. A black rectangle over a name can leave the underlying text intact. Check earlier imports, backups and shared copies separately.
+
+Ote reads revised ODT and DOCX text and reports omissions including comments, notes, tracked deletions and recognised hidden text. Word text boxes appear at their anchors. Check reading order and gaps where headers, footers or font-specific symbols were omitted. Ote also disables the system context menu in both windows. Use Cmd+C and Cmd+V on Mac or Ctrl+C and Ctrl+V on Windows.
 
 For spreadsheets, use the first row for headings. Map columns to a participant ID, document name, group, answers and typed attributes. **Create documents from answers** creates one document per nonempty response row. The optional question codes apply only to answer text. **Update existing attributes** matches exact document names when mapped, otherwise participant IDs across interviews. Check replacements in the preview. Store identifiers with leading zeros as text.
 
@@ -163,7 +187,9 @@ For a separate codebook, choose **Codebook → QDC**. The full hierarchy, defini
 
 Use fictional data during the preview. Projects without a passphrase and their backups are readable without unlocking. Recent paths and backup references are stored in recovery.sqlite in Ote’s local application data folder. Removing a name from a transcript can leave it in earlier revisions, backups, quotations, memos or exports. Review these separately. Keep project files outside Git and cloud folders. See [security and privacy](SECURITY.md).
 
-- **Project changed elsewhere.** Use Save as with a new filename to keep your version. Reopen the other file separately to compare. Ote does not merge concurrent changes.
+- **Project already open.** Use one window to edit a file. Ote warns when another instance using the same local Ote profile has it open. Use separate files for independent work. Other computers and earlier versions can go undetected.
+- **Different encrypted file at a known path.** Check that the replacement is the project you intended to open. Ote warns once per replacement. It continues to check for older revisions of each file.
+- **Project changed elsewhere.** Preserve both versions under different names. Use the recovery prompt to save the attempted change under a fresh name. Check both files before continuing. Ote does not merge concurrent changes.
 - **Backup failed.** Check free space and write permissions, choose a local folder and try Back up now. A saved working project can still lack a backup.
 - **Cannot finish editing.** Review any affected passages in the transcript header. Confirm the changes or keep editing. Cancel discards the draft.
 - **Missing text.** Check file encoding, selectable PDF text and the import preview. The current reader limits files and declared expanded archive contents to 64 MiB with at most 10,000 entries. Split large inputs. OCR and RTF are unavailable.
@@ -172,7 +198,9 @@ Use fictional data during the preview. Projects without a passphrase and their b
 
 ## Development
 
-Check the version in `package.json` before building. The tests below use the 0.4.0 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+Check the version in `package.json` before building. The tests below use the 0.4.1 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
+
+On Mac, run `bash scripts/package-macos.sh build/mac-preview` with a fresh output directory. It verifies the whole app before packaging, after ZIP extraction and on the mounted DMG. Ote uses an ad hoc signature. It has no verified publisher identity or Apple notarisation.
 
 Run `npm test` and `cargo test --locked --manifest-path src-tauri/Cargo.toml`. With Chrome installed, run `npm run build` then `npm run test:browser` for interface tests with simulated native commands. GitHub Actions runs these checks and packages both platforms on push. The separate vendor suite requires the external projects described in [QDPX tests](QDPX-TESTS.md).
 

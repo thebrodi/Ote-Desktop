@@ -4,6 +4,7 @@ import { office } from "./office";
 import { Figure } from "./Figure";
 import SearchWorker from "./search.worker?worker&inline";
 import { QueryEditor } from "./QueryEditor";
+import { useDraft } from "./drafts";
 import { evaluate, type Query } from "./queries";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -529,6 +530,18 @@ export function Analyse({
     conditions: [],
   }));
   const [filter, scope] = useState("");
+  const savedQuery = p.queries?.find((item) => item.name === query.name);
+  useDraft(
+    "query",
+    savedQuery
+      ? JSON.stringify(query) !== JSON.stringify(savedQuery)
+      : query.conditions.length > 0,
+  );
+  useEffect(() => {
+    const reveal = () => go("Queries");
+    window.addEventListener("ote-review-query", reveal);
+    return () => window.removeEventListener("ote-review-query", reveal);
+  }, []);
   const [metric, measure] = useState<Measure>("Passages");
   const [rule, match] = useState<Rule>("Overlap");
   const [distance, gap] = useState(20);

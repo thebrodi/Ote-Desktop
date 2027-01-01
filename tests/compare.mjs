@@ -94,7 +94,43 @@ try {
   const button = (root, name) =>
     root.getByRole("button", { name, exact: true });
   const click = (name) => button(page, name).click();
+  async function checkMenu(target) {
+    await target.evaluate((el) => {
+      window.menuBlocked = false;
+      window.addEventListener(
+        "contextmenu",
+        (event) => {
+          window.menuBlocked = event.defaultPrevented;
+        },
+        { capture: true, once: true },
+      );
+      el.addEventListener("contextmenu", (event) => event.stopPropagation(), {
+        once: true,
+      });
+    });
+    await target.click({ button: "right" });
+    assert.equal(await target.evaluate(() => window.menuBlocked), true);
+    const result = await target.evaluate((el) => {
+      const key = (key, extra = {}) =>
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+            ...extra,
+          }),
+        );
+      return [
+        key("ContextMenu"),
+        key("F10", { shiftKey: true }),
+        key("c", { metaKey: true }),
+        key("v", { ctrlKey: true }),
+      ];
+    });
+    assert.deepEqual(result, [false, false, true, true]);
+  }
   await click("Open project");
+  await checkMenu(page.locator("article"));
   await click("Compare");
   const cols = page.locator(".compare-column");
   await cols.nth(1).waitFor();
@@ -149,8 +185,16 @@ try {
   await cols.nth(1).getByTitle("Detach column").click();
   const child = await childP;
   const other = child.locator(".excerpt-card").first();
+  await checkMenu(other.locator("blockquote"));
   await button(other, "Add annotation").click();
+  await checkMenu(other.getByLabel("Passage annotation"));
   await other.getByLabel("Passage annotation").fill("Follow up");
+  await button(child, "Return to main window").click();
+  await button(child, "Keep editing").click();
+  assert.equal(
+    await other.getByLabel("Passage annotation").inputValue(),
+    "Follow up",
+  );
   await child.evaluate(() => (window.staleOnce = true));
   await button(other, "Save annotation").click();
   await other.getByText(/project changed/).waitFor();

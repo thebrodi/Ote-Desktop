@@ -2401,18 +2401,22 @@ dependencies = [
 
 [[package]]
 name = "ote"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",
  "getrandom 0.3.4",
+ "objc2",
+ "objc2-app-kit",
  "rfd",
  "rusqlite",
+ "same-file",
  "serde_json",
  "tauri",
  "tauri-build",
  "tempfile",
  "unicode-normalization",
+ "windows-sys 0.61.2",
  "zeroize",
  "zxcvbn",
 ]

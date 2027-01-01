@@ -1,6 +1,6 @@
 import { details, type Details } from "./codebook";
 import type { Project, Mark, Doc } from "./model";
-import type { Memo } from "./memos";
+import { mapMemos, type Memo } from "./memos";
 import { memoText } from "./qdpx";
 
 export type Coder = { id: string; name: string };
@@ -20,6 +20,8 @@ export type Contribution = {
   codes: string[];
   details: Details[];
   memos: Memo[];
+  // These labels are local placeholders, never a match across coders.
+  masked?: number[];
 };
 export type Team = { owner: Coder; returns: Contribution[] };
 export function person(name: string): Coder {
@@ -32,6 +34,41 @@ function clean(m: Mark): Mark {
   return "code" in m
     ? { start, end, code: m.code }
     : { start, end, memo: m.memo };
+}
+// A linked quotation keeps the original words, even after a source edit.
+// Only send excerpts that still match the exact, selected source.
+function sharedMemos(memos: Memo[] | undefined, docs: Doc[]) {
+  const sources = new Map(docs.map((d) => [d.id, d.text]));
+  return (
+    mapMemos(memos, (node) => {
+      const a = node.attrs;
+      if (node.type === "evidence") {
+        const text = a && sources.get(a.target);
+        if (
+          a &&
+          text !== undefined &&
+          Number.isInteger(a.start) &&
+          Number.isInteger(a.end) &&
+          a.start >= 0 &&
+          a.start < a.end &&
+          a.end <= text.length &&
+          text.slice(a.start, a.end) === a.original
+        )
+          return node;
+        return {
+          type: "paragraph",
+          content: [{ type: "text", text: "[Quotation omitted]" }],
+        };
+      }
+      if (
+        node.type === "reference" &&
+        a?.kind === "document" &&
+        !sources.has(a.target)
+      )
+        return { type: "text", text: "[Document omitted]" };
+      return node;
+    }) ?? []
+  );
 }
 export function codingCopy(
   p: Project,
@@ -47,7 +84,6 @@ export function codingCopy(
     throw Error(
       "Memos may quote other interviews. Share all documents or exclude memos.",
     );
-  const memos = notes ? (p.memos ?? []) : [];
   const docs = p.docs
     .filter((d) => d.id && ids.has(d.id))
     .map(({ id, name, text, marks }) => ({
@@ -58,8 +94,10 @@ export function codingCopy(
     }));
   if (!docs.length || ids.size !== docs.length)
     throw Error("Select at least one document with a unique ID.");
+  const memos = notes ? sharedMemos(p.memos, docs) : [];
   // Construct a fresh allowlist. Never serialize the source snapshot, undo data or other coders.
   return {
+    ...(p.codingRound && { codingRound: p.codingRound }),
     docs,
     codes: [...p.codes],
     details: p.codes.map((_, k) => {
@@ -119,7 +157,11 @@ function validCoder(c: Coder) {
     !!c.id
   );
 }
-function selections(items: Selection[], docs: Map<string, Doc>, n: number) {
+function selections(
+  items: Pick<Doc, "id" | "marks">[],
+  docs: Map<string, Doc>,
+  n: number,
+) {
   if (
     !Array.isArray(items) ||
     !items.length ||
@@ -127,7 +169,7 @@ function selections(items: Selection[], docs: Map<string, Doc>, n: number) {
   )
     throw Error("Invalid coding document list.");
   for (const item of items) {
-    const d = docs.get(item.id);
+    const d = item.id && docs.get(item.id);
     if (
       !d ||
       !Array.isArray(item.marks) ||
@@ -149,6 +191,11 @@ function selections(items: Selection[], docs: Map<string, Doc>, n: number) {
 const modeOk = (mode: string) =>
   mode === "Independent" || mode === "Collaborative";
 export function checkTeam(p: Project) {
+  if (
+    p.codingRound !== undefined &&
+    (typeof p.codingRound !== "string" || !p.codingRound)
+  )
+    throw Error("Invalid coding round.");
   if (!p.assignment && !p.team) return;
   const docs = new Map(p.docs.map((d) => [d.id!, d]));
   if (
@@ -174,6 +221,7 @@ export function checkTeam(p: Project) {
     )
       throw Error("The shared codebook is fixed for this copy.");
     selections(a.inherited, docs, a.originalCodes.length);
+    selections(p.docs, docs, p.codes.length);
     if (a.inherited.length !== docs.size)
       throw Error("The shared document list is fixed.");
     for (const item of a.inherited) additions(docs.get(item.id)!, item);
@@ -190,6 +238,11 @@ export function checkTeam(p: Project) {
         !modeOk(r.mode) ||
         !Array.isArray(r.codes) ||
         r.codes.some((c) => typeof c !== "string") ||
+        (r.masked !== undefined &&
+          (!Array.isArray(r.masked) ||
+            r.masked.some(
+              (k) => !Number.isInteger(k) || k < 0 || k >= r.codes.length,
+            ))) ||
         !Array.isArray(r.memos) ||
         !Array.isArray(r.details) ||
         r.details.length !== r.codes.length ||
@@ -201,13 +254,10 @@ export function checkTeam(p: Project) {
     }
   }
 }
-export function protectedSource(p: Project, d: Doc) {
-  return (
-    !!p.assignment ||
-    !!p.team?.returns.some((r) => r.docs.some((x) => x.id === d.id))
-  );
+export function protectedSource(p: Project, _d: Doc) {
+  return !!p.assignment;
 }
-export function guardCoding(p: Project, next: Project) {
+export function guardCoding(p: Project, next: Project, restoring = false) {
   if (!p.assignment && !p.team && !next.team) return;
   if (p.assignment) {
     if (
@@ -226,7 +276,9 @@ export function guardCoding(p: Project, next: Project) {
         );
     }
   }
-  if (p.docs !== next.docs && (p.assignment || next.team)) {
+  // Undo/redo brings back the transcript and its returned ranges as one
+  // validated snapshot. Normal edits must detach the old ranges first.
+  if (p.docs !== next.docs && (p.assignment || (next.team && !restoring))) {
     const locked = p.assignment
       ? null
       : new Set(next.team?.returns.flatMap((r) => r.docs.map((d) => d.id)));
@@ -239,50 +291,233 @@ export function guardCoding(p: Project, next: Project) {
   }
   checkTeam(next);
 }
-export function previewReturn(p: Project, incoming: Project): Contribution {
+export function affectedReturns(p: Project, doc: Doc) {
+  if (!p.team) return [];
+  const names = people(p);
+  return p.team.returns.flatMap((r, i) =>
+    r.docs.some((d) => d.id === doc.id) ? [names[i + 1].label] : [],
+  );
+}
+
+// When a source is missing, old free text may quote it anywhere in the
+// return. Rebuild just the ranges, compact their indices and only reuse
+// labels in the owner's reviewed codebook.
+function rangesOnly(
+  r: Contribution,
+  labels: Map<string, string>,
+): Contribution {
+  const codes: string[] = [],
+    masked: number[] = [];
+  const previous = new Set(r.masked);
+  const used = new Set(labels.values());
+  const indices = new Map<number, number>();
+  let seq = 1;
+  function index(k: number) {
+    const known = indices.get(k);
+    if (known !== undefined) return known;
+    const i = codes.length;
+    let label = previous.has(k) ? undefined : labels.get(r.codes[k]);
+    if (label === undefined) {
+      do {
+        label = "Unnamed code " + seq++;
+      } while (used.has(label));
+      masked.push(i);
+    }
+    codes.push(label);
+    indices.set(k, i);
+    return i;
+  }
+  const docs = r.docs.map(({ id, marks }) => ({
+    id,
+    marks: marks.flatMap((m) =>
+      "code" in m ? [{ start: m.start, end: m.end, code: index(m.code) }] : [],
+    ),
+  }));
+  return {
+    coder: { id: r.coder.id, name: r.coder.name },
+    mode: r.mode,
+    docs,
+    codes,
+    details: codes.map((_, k) => details({ docs: [], codes }, k)),
+    memos: [],
+    ...(masked.length ? { masked } : {}),
+  };
+}
+function withReturns(p: Project, returns: Contribution[]): Project {
+  return {
+    ...p,
+    team: returns.length ? { owner: p.team!.owner, returns } : undefined,
+  };
+}
+export function removeReturn(p: Project, id: string) {
+  if (!p.team) throw Error("Select an imported return.");
+  const remaining = p.team.returns.filter((r) => r.coder.id !== id);
+  if (remaining.length === p.team.returns.length)
+    throw Error("Select an imported return.");
+  return withReturns(p, remaining);
+}
+export function detachSource(
+  p: Project,
+  doc: Doc,
+  withdrawalLabels?: Map<string, string>,
+): Project {
+  if (p.assignment) throw Error("This shared transcript is read-only.");
+  if (!p.team) return p;
+  const sources = p.docs.filter((d) => d.id !== doc.id);
+  const returns = p.team.returns.flatMap((r) => {
+    const docs = r.docs.filter((d) => d.id !== doc.id);
+    if (!docs.length) return [];
+    // Every copy received the whole codebook, even a one-document copy.
+    if (withdrawalLabels) return [rangesOnly({ ...r, docs }, withdrawalLabels)];
+    if (docs.length === r.docs.length) return [r];
+    return [{ ...r, docs, memos: sharedMemos(r.memos, sources) }];
+  });
+  return withReturns(p, returns);
+}
+export type ReturnPreview = Contribution & {
+  skipped: { name: string; reason: string }[];
+  quotations: number;
+  differences: { name: string; field: string; owner: string; coder: string }[];
+  limited: boolean;
+  replacing?: number;
+  displaced: string[];
+};
+// The preview also contains skipped filenames and old definitions.
+// Never serialize it as part of the project.
+function contribution(r: Contribution): Contribution {
+  const { coder, mode, codes, details, docs, memos, masked } = r;
+  return {
+    coder,
+    mode,
+    codes,
+    details,
+    docs,
+    memos,
+    ...(masked && { masked }),
+  };
+}
+// Native storage may reorder object keys. Compare the actual JSON values.
+export function sameReturn(a: Contribution, b: Contribution) {
+  if (a === b) return true;
+  const canonical = (r: Contribution) =>
+    JSON.stringify(contribution(r), (_, v) =>
+      v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, v[k]]),
+          )
+        : v,
+    );
+  return canonical(a) === canonical(b);
+}
+export function previewReturn(p: Project, incoming: Project): ReturnPreview {
   if (p.assignment) throw Error("Import into your original project.");
   const a = incoming.assignment;
   if (!a?.coder) throw Error("Choose a coding copy saved by a coder.");
   checkTeam(incoming);
-  if (p.team?.returns.some((r) => r.coder.id === a.coder!.id))
-    throw Error(
-      "This coder’s copy was already imported. Undo the import before replacing it.",
-    );
   const originals = new Map(p.docs.map((d) => [d.id, d]));
   const bases = new Map(a.inherited.map((item) => [item.id, item]));
-  const docs = incoming.docs.map((d) => {
+  const skipped: ReturnPreview["skipped"] = [];
+  const docs: Selection[] = [];
+  let quotations = 0;
+  for (const d of incoming.docs) {
+    quotations += d.quotations?.length ?? 0;
     const original = originals.get(d.id);
     if (
       !original ||
       original.text !== d.text ||
-      (d.id?.startsWith("legacy-") && original.name !== d.name)
-    )
-      throw Error(
-        "Source missing or changed: " +
-          d.name +
-          ". Use the original project with unchanged transcripts.",
-      );
-    return { id: d.id!, marks: additions(d, bases.get(d.id!)!).map(clean) };
+      (d.id!.startsWith("legacy-") && original.name !== d.name)
+    ) {
+      skipped.push({ name: d.name, reason: !original ? "missing" : "changed" });
+      continue;
+    }
+    docs.push({ id: d.id!, marks: additions(d, bases.get(d.id!)!).map(clean) });
+  }
+  if (!docs.length)
+    throw Error(
+      "All sources are missing or changed. Skipped " +
+        skipped.map((d) => d.name).join(", ") +
+        ".",
+    );
+  const ownerCodes = new Map(p.codes.map((name, k) => [name, k]));
+  const differences: ReturnPreview["differences"] = [];
+  incoming.codes.forEach((name, k) => {
+    const i = ownerCodes.get(name);
+    if (i === undefined) return;
+    const owner = details(p, i),
+      coder = details(incoming, k);
+    for (const field of ["definition", "inclusion", "exclusion"] as const) {
+      if (owner[field] !== coder[field])
+        differences.push({
+          name,
+          field,
+          owner: owner[field],
+          coder: coder[field],
+        });
+    }
   });
   const excluded = new Set(a.memoIds);
-  return {
-    coder: a.coder,
+  const limited = !!skipped.length || p.codingRound !== incoming.codingRound;
+  const raw: Contribution = {
+    coder: { id: a.coder.id, name: a.coder.name },
     mode: a.mode,
     codes: incoming.codes,
     details: incoming.codes.map((_, k) => details(incoming, k)),
     docs,
-    memos: (incoming.memos ?? []).filter((m) => !excluded.has(m.id)),
+    memos: limited
+      ? []
+      : sharedMemos(
+          incoming.memos?.filter((m) => !excluded.has(m.id)),
+          incoming.docs,
+        ),
+  };
+  const r = limited
+    ? rangesOnly(raw, new Map(p.codes.map((c) => [c, c])))
+    : raw;
+  const replacing =
+    p.team?.returns.findIndex((x) => x.coder.id === r.coder.id) ?? -1;
+  if (replacing >= 0 && sameReturn(p.team!.returns[replacing], r))
+    throw Error(
+      "This coding was already imported." +
+        (skipped.length
+          ? " Skipped " + skipped.map((d) => d.name).join(", ") + "."
+          : ""),
+    );
+  const included = new Set(docs.map((d) => d.id));
+  const prior = p.team?.returns[replacing];
+  return {
+    ...r,
+    skipped,
+    quotations,
+    differences,
+    limited,
+    replacing: replacing >= 0 ? replacing : undefined,
+    displaced:
+      prior?.docs
+        .filter((d) => !included.has(d.id))
+        .map((d) => originals.get(d.id)!.name) ?? [],
   };
 }
 export function importReturn(
   p: Project,
   r: Contribution,
   name: string,
+  replace = false,
 ): Project {
+  if (p.assignment) throw Error("Import into your original project.");
   const team = p.team ?? { owner: person(name), returns: [] };
-  if (team.returns.some((x) => x.coder.id === r.coder.id))
-    throw Error("This copy was already imported.");
-  const next = { ...p, team: { ...team, returns: [...team.returns, r] } };
+  const returns = team.returns.slice();
+  const i = returns.findIndex((x) => x.coder.id === r.coder.id);
+  if (i >= 0) {
+    if (!replace || sameReturn(returns[i], r))
+      throw Error("This copy was already imported.");
+    returns[i] = contribution(r);
+  } else {
+    if (replace) throw Error("The earlier return is missing. Import again.");
+    returns.push(contribution(r));
+  }
+  const next = { ...p, team: { ...team, returns } };
   checkTeam(next);
   return next;
 }
@@ -300,7 +535,12 @@ export function people(p: Project) {
           : ""),
   }));
 }
-export type Entry = { start: number; end: number; name: string };
+export type Entry = {
+  start: number;
+  end: number;
+  name: string;
+  masked?: boolean;
+};
 export type Pair = {
   j: number;
   start: number;
@@ -314,6 +554,7 @@ export function compareCoders(p: Project, left: number, right: number) {
     const data = r ?? p;
     return {
       codes: data.codes,
+      masked: new Set(r?.masked),
       docs: new Map(data.docs.map((d) => [d.id, d.marks])),
     };
   });
@@ -323,13 +564,19 @@ export function compareCoders(p: Project, left: number, right: number) {
     if (!sides.every((s) => s.docs.has(d.id!))) return;
     common++;
     const items = sides.flatMap((s, side) =>
-      s.docs
-        .get(d.id!)!
-        .flatMap((m) =>
-          "code" in m
-            ? [{ start: m.start, end: m.end, name: s.codes[m.code], side }]
-            : [],
-        ),
+      s.docs.get(d.id!)!.flatMap((m) =>
+        "code" in m
+          ? [
+              {
+                start: m.start,
+                end: m.end,
+                name: s.codes[m.code],
+                side,
+                ...(s.masked.has(m.code) && { masked: true }),
+              },
+            ]
+          : [],
+      ),
     );
     items.sort(
       (a, b) =>
@@ -356,7 +603,7 @@ export function compareCoders(p: Project, left: number, right: number) {
     const [a, b] = row.sides;
     if (a.length && b.length)
       row.status =
-        JSON.stringify(a) === JSON.stringify(b)
+        !a.some((m) => m.masked) && JSON.stringify(a) === JSON.stringify(b)
           ? "Same coding"
           : "Different coding";
   }
