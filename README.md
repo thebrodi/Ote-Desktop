@@ -198,6 +198,8 @@ Use fictional data during the preview. Projects without a passphrase and their b
 
 ## Development
 
+Development, issues and releases live in [thebrodi/Ote-Desktop](https://github.com/thebrodi/Ote-Desktop). Start new work from `main`. Before committing, check your Git author and committer addresses. Use your GitHub no-reply address if you want to keep your email private.
+
 Check the version in `package.json` before building. The tests below use the 0.4.1 source. With Node 22, Rust and Tauri 2 platform prerequisites installed, run `npm ci` then `npm run tauri dev`. For a macOS application run `npm run tauri build -- --bundles app`.
 
 On Mac, run `bash scripts/package-macos.sh build/mac-preview` with a fresh output directory. It verifies the whole app before packaging, after ZIP extraction and on the mounted DMG. Ote uses an ad hoc signature. It has no verified publisher identity or Apple notarisation.

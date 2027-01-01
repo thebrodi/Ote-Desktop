@@ -6,6 +6,18 @@ Use only the fictional interviews supplied with Ote. The preview is for checking
 
 On a university computer, confirm with IT that an unsigned Windows x64 MSI is allowed. Check Settings → System → About → System type. Use a supported x64 Windows system with Microsoft Edge WebView2 Runtime. Check the installer’s SHA-256 against the [release checksums](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1). If your device blocks installation, ask IT to assess the package and policy. Leave protection settings on.
 
+### Automated checks on 0.4.1
+
+These checks used fictional interviews and the [0.4.1 release candidate](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1).
+
+| Check | Result |
+| --- | --- |
+| Recovery | A full disk interrupted an encrypted save on Mac. The original reopened unchanged and a separate protected copy preserved the pending edit. Windows restored a Mac backup and the Mac reopened the Windows backup. |
+| Offline coding | Two simulated coders with the same initials remained distinct. Duplicate returns were refused. Windows reopened the backup made after withdrawal and showed the expected agreement on the retained passage. Earlier copies still contained the withdrawn text. |
+| Windows drafts | On Windows Server 2022, the draft survived Ctrl+P, F5, Ctrl+R, a one-minute idle lock and a simulated sign-out request. Physical sleep and a full Windows 11 sign-out remain untested. |
+| Windows removal | Uninstalling left backups and local app data. A scan of 189 remaining files found no readable test markers in UTF-8 or UTF-16LE. This check cannot establish secure erasure. |
+| Mac download | The disk image checksum and local signature checks passed. The app opened in the automated test, which lacked a download quarantine flag. Gatekeeper separately rejected the app. |
+
 ### Evidence to record before a study
 
 Record the build, operating system, type of data, tester, date and result. Keep the trial fictional. Run the steps below, then close and reopen an encrypted copy and restore its backup under a new name. Confirm that each prompts for its passphrase. Check that blank ages stay out of an Age ≤ 30 query and that coding counts agree across Code, Compare, Analyse and a report. Confirm that Excel line breaks survive an edit. On Windows check that browser print and reload shortcuts leave drafts intact and that earlier field values are not suggested. Record any residual test text found in the WebView2 profile.
