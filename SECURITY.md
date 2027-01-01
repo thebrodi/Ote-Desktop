@@ -1,6 +1,6 @@
 # Ote security and privacy
 
-Ote 0.4.1 is a release candidate. Start with non-sensitive public sources or fully anonymised interviews permitted by your study. Before handling confidential or potentially identifiable interviews, review the [study checklist](PILOT.md#first-use-with-real-data). Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
+For a first study in Ote 0.4.1, start with non-sensitive public sources or fully anonymised interviews permitted by your study. Before handling confidential or potentially identifiable interviews, review the [study checklist](PILOT.md#first-use-with-real-data). Use a separate local folder outside source control and sync services. Keep the operating system and Ote up to date. Open only files from sources you trust.
 
 ## Offline coding in Ote 0.4.1
 

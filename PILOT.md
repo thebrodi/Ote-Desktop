@@ -1,4 +1,4 @@
-# Ote field test and first research release
+# Ote research checklist
 
 ## Starting a study with Ote 0.4.1
 
@@ -10,10 +10,11 @@ On a university computer, confirm with IT that an unsigned Windows x64 MSI is al
 
 ### Automated checks on 0.4.1
 
-These checks used fictional interviews and the [0.4.1 release candidate](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1).
+These checks used fictional interviews and the [Ote 0.4.1 release](https://github.com/thebrodi/Ote-Desktop/releases/tag/v0.4.1).
 
 | Check | Result |
 | --- | --- |
+| Interrupted writes | We stopped 100 test processes during plain and encrypted saves, upgrades and backups. All projects recovered. Ote detected all nine unregistered backup files from this run. |
 | Recovery | A full disk interrupted an encrypted save on Mac. The original reopened unchanged and a separate protected copy preserved the pending edit. Windows restored a Mac backup and the Mac reopened the Windows backup. |
 | Offline coding | Two simulated coders with the same initials remained distinct. Duplicate returns were refused. Windows reopened the backup made after withdrawal and showed the expected agreement on the retained passage. Earlier copies still contained the withdrawn text. |
 | Windows drafts | On Windows Server 2022, the draft survived Ctrl+P, F5, Ctrl+R, a one-minute idle lock and a simulated sign-out request. Physical sleep and a full Windows 11 sign-out remain untested. |
@@ -28,7 +29,7 @@ With a disposable project, verify the unencrypted original and backups are liste
 
 The installer is unsigned. Keep identifiable data out until independent review, platform testing and the checks below are resolved.
 
-### Windows 11 check for the release candidate
+### Windows 11 device check
 
 Use the exact MSI under consideration on a representative managed laptop. Record the checksum and any installation message. Use a unique fictional word inside a test Word document and neutral file names.
 
@@ -42,7 +43,7 @@ Use the exact MSI under consideration on a representative managed laptop. Record
 
 Use a fictional project and separate working folders. On the first computer, export one interview through **Project → Share for coding**. Leave existing coding and notes unchecked. On the second computer, verify that earlier work is absent. Add a code assignment and memo, close Ote and return the saved copy. Import it on the first computer, check the exact ranges in **Compare → Coders** and confirm that a second import is refused. Repeat with existing coding included and verify that the recipient receives credit only for new work.
 
-### Release candidate checks
+### Recovery, imports and collaboration checks
 
 1. Use a disposable project with two fictional interviews. Put one unique word in the first filename, transcript, in vivo code and a linked memo excerpt. Make a withdrawal copy. Reopen it with its own passphrase and verify the remaining interview, coding and memo. Check activity, codebook, archive and a subsequent coding copy for the word. Confirm the original still opens separately. Test ordinary removal and Undo on a separate trial.
 2. After saving a change, rename the open test file. Make another correction, decline recovery, then retry and save the correction under a fresh name. Reopen and check the exact coded words. Repeat for an unavailable backup folder and simultaneous edits. Confirm that cancellation preserves work, that a protected file stays protected and that neither original was overwritten.
@@ -63,7 +64,7 @@ Use a fictional project and separate working folders. On the first computer, exp
 | Finding | Evidence and remaining work |
 | --- | --- |
 | F10 | Browser accelerators and general autofill are disabled. Test print and reload with drafts and check for a unique fictional marker in the Windows WebView2 profile after closing every window. Record the Windows and WebView2 versions. |
-| F11 | Every push runs the browser, TypeScript and native tests on both target platforms. Vendor samples and optional schema checks run separately. The Windows job tests installation, launch and removal. Verify the run for the specific build, sign and timestamp the Windows installer and sign and notarise the Mac app before general release. |
+| F11 | Every push runs the browser, TypeScript and native tests on both target platforms. Vendor samples and optional schema checks run separately. The Windows job tests installation, launch and removal. The Windows installer is unsigned and the Mac app lacks notarisation. Check the release checksums and follow local installation policy. |
 | F12 | Test Tab, Shift with arrows, Enter twice, code search, Enter and the next selection. Check focus on the intended desktop and with any assistive tools the study uses. |
 | F16–F19 | Check text import retries, export error locations, CSV apostrophes and activity names. Saving and undo now share a project state module. Use neutral names because history survives renaming and deletion. |
 | F20–F22 | The three unmaintained Rust packages are outside the locked Apple Silicon and Windows x64 build trees. Recheck after upgrades. Library notices ship in the app assets. Use this versioned pilot guide. |
@@ -85,7 +86,7 @@ Record the Windows version, Ote version, step number, expected result and actual
 
 ## First use with real data
 
-The following is a proposed decision record for one study. Complete it privately with the study lead, IT and the relevant research data or privacy office. Keep evidence and sign-off outside this repository.
+For confidential or potentially identifiable data, record which checks apply to your study and who is responsible. Follow the study’s approval process and keep records private. The roles below are examples.
 
 | Decision | Owner | Evidence needed before the pilot |
 | --- | --- | --- |

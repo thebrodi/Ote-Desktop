@@ -70,6 +70,10 @@ try {
       await page.locator("figure img").evaluate((img) => img.decode());
     }
     await open("guide.html");
+    assert.equal(
+      await page.locator('#setup a[href$="-Guide.zip"]').getAttribute("href"),
+      `https://github.com/thebrodi/Ote-Desktop/releases/download/v${version}/Ote-${version}-Guide.zip`,
+    );
     const research = page.locator("#research-data");
     assert.match(await research.innerText(), /fully anonymised/i);
     assert.equal(await research.locator('a[href="#passphrases"]').count(), 1);
